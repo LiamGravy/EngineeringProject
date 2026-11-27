@@ -1,0 +1,6 @@
+flask
+couchdb
+pyotp
+qrcode
+pillow
+python-dotenv

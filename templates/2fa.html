@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2FA</title>
+</head>
+<body>
+    <h1>Two-Factor Authentication</h1>
+
+    {% if error %}
+        <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    {% if method is none %}
+        <p>Choose how you want to verify:</p>
+        <form method="get" action="/2fa">
+            <input type="hidden" name="method" value="authenticator">
+            <button type="submit">Use authenticator app</button>
+        </form>
+        <form method="post" action="/2fa/send_email">
+            <button type="submit">Email me a code</button>
+        </form>
+    {% else %}
+        {% if method == 'authenticator' %}
+            <p>Please enter the 6-digit code from your authenticator app:</p>
+        {% elif sent %}
+            <p>A code has been emailed to you, it lasts 5 minutes:</p>
+        {% else %}
+            <p>Enter the code from your email:</p>
+        {% endif %}
+
+        <!-- The hidden field passes the method to python-->
+        <form method="post" action="/2fa">
+            <input type="hidden" name="method" value="{{ method }}">
+            <input type="text" name="otp_code" placeholder="123456" required>
+            <button type="submit">Verify</button>
+        </form>
+
+        <p><a href="/2fa">Choose a different method</a></p>
+    {% endif %}
+
+    <p><a href="/logout">Cancel</a></p>
+</div>
+</body>
+</html>

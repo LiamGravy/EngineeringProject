@@ -1,0 +1,179 @@
+from flask import Flask, render_template, request, redirect, url_for, session
+import database, logs, MFA, credential_registry
+import datetime, time, os
+from dotenv import load_dotenv
+load_dotenv()
+
+# Intialise the Flask app
+app = Flask(__name__)
+#Create secret key for sessions in flask 
+
+app.secret_key = os.getenv("FLASK_SECRET_KEY")
+
+#When the users presses the submit button on the login page it routes here
+@app.route('/login', methods = ['POST', 'GET'])
+# Get User and Pass -> Check if account locked  -> Check if user exists -> Check if password correct -> if correct move to 2fa -> if not add to wrong attempts -> if attemps is 3 lock account and redirect to login page with error. 
+def login_page(): 
+    logs.logging.info("Login page accessed")
+    #Get the data from the form
+    if request.method == 'POST': 
+        username = request.form['username']
+        password = request.form['password']
+        #Check if username exists in the database
+        if database.check_user(username) == False:
+            logs.logging.warning(f"User {username} attempted to log in but does not exist")
+            return render_template('login.html', error="Invalid username or password. Please try again.")
+
+        #Check if the account is locked
+        if database.is_account_locked(username):
+            logs.logging.warning(f"User {username} attempted to log in but account is locked")
+            return render_template('login.html', error="Account is locked due to too many failed attempts.")
+
+        #Check if the login is correct, if not adds to failed attempts and locks after 3
+        if database.verify_login(username, password) == False:
+
+            database.store_failed_attempts(username)
+            if (database.is_account_locked(username)):
+                logs.logging.warning(f"User {username} account locked due to too many attempts")
+                return render_template('login.html', error="Account is locked due to too many failed attempts.")
+                
+            else:
+                logs.logging.warning(f"User {username} failed to log in, attempt {database.get_failed_attempts(username)}")
+                return render_template('login.html', error="Invalid username or password. Please try again.")
+
+        #If the login is successful, store the username as pending until they do 2fa
+        logs.logging.info(f"User {username} logged in successfully")
+        database.reset_failed_attempts(username)
+        session.clear()
+        session['pending_user'] = username
+
+        #Check if the debug mode is set (used if the database was cleared in testing)
+        if request.form.get('debug'):
+            key, qr_image = MFA.create_totp(username)
+            logs.logging.warning("Setting up authenticator")
+            return render_template('qr_setup.html', qr_image=qr_image, key=key)
+        return redirect(url_for('two_factor_auth'))
+    
+    #Renders the login page 
+    else:
+        return render_template('login.html')
+
+#If the user logs in they redirect to a 2fa page
+@app.route('/2fa', methods=['POST', 'GET'])
+def two_factor_auth():
+    #Check if the user has passed 1FA
+    if 'pending_user' not in session:
+        return redirect(url_for('login_page'))
+
+    username = session['pending_user']
+
+    #If the user presses the submit button it checks the 2fa code 
+    if request.method == 'POST':
+        enteredOTP = request.form.get('otp_code')
+        method = request.form.get('method')  # Get the selected 2fa method from the form
+
+        if enteredOTP and MFA.verify_totp(username, enteredOTP, method):
+            #2fa passed 
+            session.pop("pending_user")
+            session['admin'] = username
+            session["authenticated_at"] = time.time()  # Store the time of successful authentication
+            session.permanent = True
+            return redirect(url_for('tracker_page'))
+
+        #Counts the number of failed attempts
+        session["wrong_codes"] = session.get("wrong_codes", 0) + 1
+        if session["wrong_codes"] >= 3:
+            database.lock_account(username)
+            logs.logging.warning(f"User {username} account locked due to too many attempts")
+            session.clear()
+            return redirect(url_for('login_page'))
+
+        return render_template('2fa.html', method=method, error="Invalid code. Please try again.")
+    
+    #No method picked yet show the choice page
+    method = request.args.get("method")
+    if method not in ("authenticator", "email"):
+        method = None
+
+    return render_template('2fa.html', method = method, sent = request.args.get('sent'))
+
+@app.route('/2fa/send_email', methods=["POST"])
+def send_email_code():
+    if "pending_user" not in session:
+        return redirect(url_for('login_page'))
+    
+    MFA.email_2fa(session["pending_user"])
+    return redirect(url_for('two_factor_auth', method="email", sent=True))
+
+#Before Request is a flask thing that runs before every request
+@app.before_request
+#Checks if the admin has been logged in for more than 5 minutes, forces them to log in again
+def check_session_timeout():
+    if 'admin' in session:
+        if session.get("authenticated_at") == 0 or time.time() - session.get("authenticated_at", 0) > 10: 
+            logs.logging.info(f"User {session['admin']} session timed out")
+            session.clear()
+            return redirect(url_for('login_page'))
+
+#If the login and 2fa worked, it redirects here and shows the tracker page
+@app.route('/tracker')
+def tracker_page():
+    #Checks if user is logged in if not kicks em back to login
+    logs.logging.info("Tracker page accessed")
+    if 'admin' not in session:
+        return redirect(url_for('login_page'))
+
+    return render_template('tracker.html', username=session['admin'], registry=credential_registry.get_sorted_credentials())
+
+#Rotates a credential 
+@app.route('/rotate/<name>', methods=['POST'])
+def rotate(name):
+    if 'admin' not in session:
+        return redirect(url_for('login_page'))
+
+    if not credential_registry.rotate_credential(name):
+        return "Unknown credential.", 404
+    return redirect(url_for('tracker_page'))
+
+#Revokes a credential
+@app.route('/revoke/<name>', methods=['POST'])
+def revoke(name):
+    if 'admin' not in session:
+        return redirect(url_for('login_page'))
+
+    if not credential_registry.revoke_credential(name):
+        return "Unknown credential.", 404
+    return redirect(url_for('tracker_page'))
+
+#Page for making a new credential
+@app.route('/create', methods=['GET', 'POST'])
+def create_credential():
+    #Wont let you access the page unless you are logged in as admin
+    if 'admin' not in session:
+        return redirect(url_for('login_page'))
+
+    if request.method == 'POST':
+        name = request.form['name']
+        expires = request.form['expires']
+
+        #Checks the date is in the right format and turns it into a date object
+        try:
+            expires_date = datetime.datetime.strptime(expires, '%Y-%m-%d').date()
+        except ValueError:
+            return "Invalid date format. Please use YYYY-MM-DD.", 400
+
+        #Fails if the name is already taken
+        if not credential_registry.create_credential(name, expires_date):
+            return "Credential name already exists.", 400
+        return redirect(url_for('tracker_page'))
+
+    return render_template('create.html', username=session['admin'])
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login_page'))
+
+if __name__ == '__main__':
+    app.run(host = '0.0.0.0')

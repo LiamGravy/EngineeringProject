@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credential Rotation Tracker</title>
+</head>
+<body>
+    <h1>Tracked Credentials</h1>
+    <p>Sorted soonest-expiring first.</p>
+
+    <p>
+        <a href="/create">Create New Credential</a> |
+        <a href="/logout">Log out</a>
+    </p>
+
+    <table border="1" cellpadding="6">
+        <tr>
+            <th>Name</th>
+            <th>Expires</th>
+            <th>Value</th>
+            <th>Action</th>
+        </tr>
+        <!-- For loop to show the creds -->
+        {% for name, info in registry %}
+        <tr>
+            <td>{{ name }}</td>
+            <td>{{ info.expires }}</td>
+            <td>{{ info.hashed_value[:12] }}</td>
+            <td>
+                <!-- Passes the credential name to the rotate route-->
+                <form action="/rotate/{{ name }}" method="POST">
+                    <input type="submit" value="Rotate">
+                </form>
+                <form action="/revoke/{{ name }}" method="POST">
+                    <input type="submit" value="Revoke">
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</body>
+</html>

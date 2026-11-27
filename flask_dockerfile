@@ -1,0 +1,20 @@
+FROM python
+
+WORKDIR /app
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install -r requirements.txt
+
+RUN mkdir -p /app/logs
+
+COPY templates /app/templates
+COPY web_app.py /app/web_app.py
+COPY MFA.py /app/MFA.py
+COPY database.py /app/database.py
+COPY logs.py /app/logs.py
+COPY credential_registry.py /app/credential_registry.py
+
+
+EXPOSE 5000
+
+CMD ["python", "web_app.py"]
