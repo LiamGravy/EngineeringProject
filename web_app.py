@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 import database, logs, MFA, credential_registry
-import datetime, time, os
+import datetime, time, os, secrets
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -9,6 +9,11 @@ app = Flask(__name__)
 #Create secret key for sessions in flask 
 
 app.secret_key = os.getenv("FLASK_SECRET_KEY")
+app.config.update(
+    SESSION_COOKIE_SECURE=True, 
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax'
+)
 
 #When the users presses the submit button on the login page it routes here
 @app.route('/login', methods = ['POST', 'GET'])
@@ -43,7 +48,6 @@ def login_page():
 
         #If the login is successful, store the username as pending until they do 2fa
         logs.logging.info(f"User {username} logged in successfully")
-        database.reset_failed_attempts(username)
         session.clear()
         session['pending_user'] = username
 
@@ -70,20 +74,27 @@ def two_factor_auth():
     #If the user presses the submit button it checks the 2fa code 
     if request.method == 'POST':
         enteredOTP = request.form.get('otp_code')
-        method = request.form.get('method')  # Get the selected 2fa method from the form
+        method = request.form.get('method')
+
+        # Check the lock BEFORE checking the code
+        if database.is_account_locked(username):
+            session.clear()
+            return redirect(url_for('login_page'))
 
         if enteredOTP and MFA.verify_totp(username, enteredOTP, method):
-            #2fa passed 
+            database.reset_failed_attempts(username)
             session.pop("pending_user")
             session['admin'] = username
-            session["authenticated_at"] = time.time()  # Store the time of successful authentication
-            session.permanent = True
+            session["authenticated_at"] = time.time()
+           
+            #Store session ID so we can revoke access
+            session_id = secrets.token_urlsafe(32)
+            database.store_session_id(username, session_id)
+            session['session_id'] = session_id
             return redirect(url_for('tracker_page'))
 
-        #Counts the number of failed attempts
-        session["wrong_codes"] = session.get("wrong_codes", 0) + 1
-        if session["wrong_codes"] >= 3:
-            database.lock_account(username)
+        database.store_failed_attempts(username)
+        if database.is_account_locked(username):
             logs.logging.warning(f"User {username} account locked due to too many attempts")
             session.clear()
             return redirect(url_for('login_page'))
@@ -110,8 +121,16 @@ def send_email_code():
 #Checks if the admin has been logged in for more than 5 minutes, forces them to log in again
 def check_session_timeout():
     if 'admin' in session:
-        if session.get("authenticated_at") == 0 or time.time() - session.get("authenticated_at", 0) > 10: 
+        username = session['admin']
+        session_id = session.get('session_id')
+
+        if session_id != database.get_session_id(username) or  session_id == None:
+            session.clear()
+            return redirect(url_for('login_page'))
+        
+        if session.get("authenticated_at") == 0 or time.time() - session.get("authenticated_at", 0) > 300: 
             logs.logging.info(f"User {session['admin']} session timed out")
+            database.store_session_id(username, None)
             session.clear()
             return redirect(url_for('login_page'))
 
@@ -172,6 +191,9 @@ def create_credential():
 
 @app.route('/logout')
 def logout():
+    if 'admin' in session:
+        database.store_session_id(session['admin'], None)
+        
     session.clear()
     return redirect(url_for('login_page'))
 

@@ -43,7 +43,8 @@ def create_user(username, password, email):
                 'email_expiry' : 0,
                 'account_login_time' : 0,
                 'failed_attempts' : 0,
-                'locked_time' : 0
+                'locked_time' : 0,
+                'session_id' : None
         }
         print(f"User {username} created with password hash: {db[username]['password']}")
     else:
@@ -141,14 +142,14 @@ def is_account_locked(username):
         failed_attempts = user_doc.get('failed_attempts', 0)
         locked_time = user_doc.get('locked_time', 0)
 
-        if failed_attempts <= 3:
+        if failed_attempts < 3:
             return False
         elif locked_time == 0:
-            user_doc['locked_time'] = time.time() + 60
+            user_doc['locked_time'] = time.time() + 900
             db.save(user_doc)
             return True
         elif time.time() < locked_time:
-            user_doc['locked_time'] = time.time() + 60
+            user_doc['locked_time'] = time.time() + 900
             db.save(user_doc)
             return True
         else:
@@ -178,3 +179,15 @@ def reset_failed_attempts(username):
     user_doc['failed_attempts'] = 0
     db.save(user_doc)
 
+def store_session_id(username, session_id):
+    #Stores the session ID in the database
+    user_doc = db[username]
+    user_doc['session_id'] = session_id
+    db.save(user_doc)
+
+def get_session_id(username):
+    #Retrieves the session ID for a user from the database
+    if username in db:
+        user_doc = db[username]
+        return user_doc.get('session_id')
+    return None
