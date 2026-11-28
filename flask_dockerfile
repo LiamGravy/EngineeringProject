@@ -8,13 +8,14 @@ RUN pip install -r requirements.txt
 RUN mkdir -p /app/logs
 
 COPY templates /app/templates
-COPY web_app.py /app/web_app.py
-COPY MFA.py /app/MFA.py
-COPY database.py /app/database.py
-COPY logs.py /app/logs.py
-COPY credential_registry.py /app/credential_registry.py
+COPY app/*.py /app/
 
+
+#Adds our CA to the trusted list so Flask can verify CouchDB (run make certs first)
+COPY certs/ca.crt /usr/local/share/ca-certificates/internal-ca.crt
+RUN update-ca-certificates
 
 EXPOSE 5000
 
-CMD ["python", "web_app.py"]
+#Gunicorn runs the app over HTTPS
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "4", "--certfile", "/certs/flask.crt", "--keyfile", "/certs/flask.key", "web_app:app"]

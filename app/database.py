@@ -8,7 +8,7 @@ max_retries = 5
 for i in range(max_retries):
     #Try to connect to the server, if it doesnt connect wait 5 seconds
     try:
-        couch = couchdb.Server(f"http://{os.getenv('COUCHDB_USER')}:{os.getenv('COUCHDB_PASSWORD')}@couchdb:{os.getenv('COUCHDB_PORT')}/")
+        couch = couchdb.Server(f"https://{os.getenv('COUCHDB_USER')}:{os.getenv('COUCHDB_PASSWORD')}@couchdb:{os.getenv('COUCHDB_PORT')}/")
         
         for sys_db in ["_users", "_replicator"]:
             if sys_db not in couch:
@@ -41,6 +41,7 @@ def create_user(username, password, email):
                 'totp_key' : None,
                 'email_code' : None,
                 'email_expiry' : 0,
+                'email_sent_time' : 0,
                 'account_login_time' : 0,
                 'failed_attempts' : 0,
                 'locked_time' : 0,
@@ -108,6 +109,19 @@ def get_email_code(username):
         user_doc = db[username]
         return user_doc.get('email_code')
     return None
+
+def set_email_sent_time(username, sent_time):
+    #Stores the time the email was sent in the database
+    user_doc = db[username]
+    user_doc['email_sent_time'] = sent_time
+    db.save(user_doc)
+
+def get_email_sent_time(username):
+    #Retrieves the time the email was sent for a user from database
+    if username in db:
+        user_doc = db[username]
+        return user_doc.get('email_sent_time', 0)
+    return 0
 
 def get_email_expiry(username):
     #Retrieves the email expiry time for a user from database

@@ -2,3 +2,6 @@
 *.env
 __pycache__/
 *pyc 
+
+#Ignores the certificates folder so private keys never get pushed
+certs/

@@ -51,11 +51,12 @@ def login_page():
         session.clear()
         session['pending_user'] = username
 
-        #Check if the debug mode is set (used if the database was cleared in testing)
-        if request.form.get('debug'):
-            key, qr_image = MFA.create_totp(username)
-            logs.logging.warning("Setting up authenticator")
-            return render_template('qr_setup.html', qr_image=qr_image, key=key)
+        #Debug button code uncomment for 2fa setup
+        # #Check if the debug mode is set (used if the database was cleared in testing)
+        # if request.form.get('debug'):
+        #     key, qr_image = MFA.create_totp(username)
+        #     logs.logging.warning("Setting up authenticator")
+        #     return render_template('qr_setup.html', qr_image=qr_image, key=key)
         return redirect(url_for('two_factor_auth'))
     
     #Renders the login page 
@@ -106,15 +107,20 @@ def two_factor_auth():
     if method not in ("authenticator", "email"):
         method = None
 
-    return render_template('2fa.html', method = method, sent = request.args.get('sent'))
+    return render_template('2fa.html', method = method, sent = request.args.get('sent'), send_failed = request.args.get('send_failed'))
 
 @app.route('/2fa/send_email', methods=["POST"])
 def send_email_code():
-    if "pending_user" not in session:
+    if "pending_user" not in session :
         return redirect(url_for('login_page'))
     
-    MFA.email_2fa(session["pending_user"])
-    return redirect(url_for('two_factor_auth', method="email", sent=True))
+    if database.is_account_locked(session["pending_user"]):
+        session.clear()
+        return redirect(url_for('login_page'))
+        
+    if MFA.email_2fa(session["pending_user"]):
+        return redirect(url_for('two_factor_auth', method="email", sent=True))
+    return redirect(url_for('two_factor_auth', method="email", send_failed=True))
 
 #Before Request is a flask thing that runs before every request
 @app.before_request

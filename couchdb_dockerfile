@@ -1,0 +1,9 @@
+FROM couchdb:3
+
+#Turns on HTTPS for CouchDB using the certificate 
+
+RUN printf '%s\n' "[ssl]" \
+    "enable = true" \
+    "cert_file = /certs/couchdb.crt" \
+    "key_file = /certs/couchdb.key" \
+    > /opt/couchdb/etc/local.d/00-ssl.ini

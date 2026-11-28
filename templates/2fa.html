@@ -24,6 +24,8 @@
     {% else %}
         {% if method == 'authenticator' %}
             <p>Please enter the 6-digit code from your authenticator app:</p>
+        {% elif send_failed %}
+            <p style="color: red;">A new code wasn't sent. Please wait a 60 seconds before trying again.</p>
         {% elif sent %}
             <p>A code has been emailed to you, it lasts 5 minutes:</p>
         {% else %}

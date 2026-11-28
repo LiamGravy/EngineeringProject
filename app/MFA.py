@@ -1,4 +1,4 @@
-import time, pyotp, qrcode, database, email, smtplib, logs, secrets, io, base64, os
+import time, pyotp, qrcode, database, email, smtplib, logs, secrets, io, base64, os, ssl
 from email.message import EmailMessage
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -28,7 +28,7 @@ def verify_totp(username, code, method):
     if method == "authenticator":
         key = database.get_totp_key(username)
         if not key:
-            #Authenticator not set up yet, so it can never pass (avoids a crash)
+            #Authenticator not set up yet
             logs.logging.warning(f"No authenticator key set up for user {username}")
             return False
         if pyotp.TOTP(key).verify(code, valid_window=1):
@@ -38,8 +38,13 @@ def verify_totp(username, code, method):
     elif method == "email":
         stored_code = database.get_email_code(username)
         expiry = database.get_email_expiry(username)
+
+        if stored_code == None or expiry == 0:
+            return False
+
         if time.time() < expiry and check_password_hash(stored_code, code):
             logs.logging.info(f"Email code for user {username} verified")
+            database.clear_email_code(username)
             return True
 
     logs.logging.warning(f"2FA code for user {username} failed verification")
@@ -48,7 +53,14 @@ def verify_totp(username, code, method):
 def email_2fa(username):
     logs.logging.info("Starting 2fa process")
 
-
+    if database.is_account_locked(username):
+        logs.logging.warning(f"User {username} account locked, cannot send 2FA code")
+        return False
+    
+    if time.time() - database.get_email_sent_time(username) < 60 and database.get_email_sent_time(username) != 0:
+        logs.logging.warning(f"User {username} sending email codes too quickly")
+        return False
+        
     #Create a random 6 digit code the f string and :06d pads it if its less than 6 digits, 
     #Then stores the hash of it in the database with the expiry time
     #Liams dumb method of random number betwee 100000 and 999999 is dumb
@@ -68,10 +80,14 @@ def email_2fa(username):
     email['From'] = LiamEmail
     email['To'] = user_email
 
+    #Sets send time to limit email to every 60 secs
+    database.set_email_sent_time(username, time.time())
+
     #Sends the email
     try:
         logs.logging.info(f"Attempting to send 2FA code to {user_email}")
-        server = smtplib.SMTP_SSL(SMTP_SERVER, SMTP_PORT)
+        #The default context checks the mail server certificate and name
+        server = smtplib.SMTP_SSL(SMTP_SERVER, SMTP_PORT, context=ssl.create_default_context())
         server.login(LiamEmail, LiamPassword)
         server.sendmail(LiamEmail, user_email, email.as_string())
         logs.logging.info(f"2FA code sent to {user_email} successfully")

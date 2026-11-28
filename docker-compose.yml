@@ -5,6 +5,9 @@ services:
     build:
       context: .
       dockerfile: flask_dockerfile
+    volumes:
+      - ./certs/flask.crt:/certs/flask.crt:ro
+      - ./certs/flask.key:/certs/flask.key:ro
     expose:
       - "5000"
     depends_on:
@@ -14,6 +17,10 @@ services:
     build:
       context: .
       dockerfile: nginx_dockerfile
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/nginx.crt:/certs/nginx.crt:ro
+      - ./certs/nginx.key:/certs/nginx.key:ro
     ports:
       - "80:80"
       - "443:443"
@@ -21,12 +28,16 @@ services:
       - flask
 
   couchdb:
-    image: couchdb:3
+    build:
+      context: .
+      dockerfile: couchdb_dockerfile
     environment:
       COUCHDB_USER: ${COUCHDB_USER}
-      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD_HASH}
     volumes:
       - couchdb_data:/opt/couchdb/data
+      - ./certs/couchdb.crt:/certs/couchdb.crt:ro
+      - ./certs/couchdb.key:/certs/couchdb.key:ro
     restart: unless-stopped
 
 volumes:

@@ -22,6 +22,7 @@
         <label for="password">Password:</label><br>
         <input type="password" id="password" name="password" required><br><br>
 
+        {# show password code cuz liam dumb and thought it was compliant
         <input type= "checkbox" id="showpassword" onclick="togglePasswordVisibility()">
         <label for="showpassword">Show Password</label><br><br>
         <script>
@@ -40,9 +41,12 @@
                 }
             }
         </script>
+        #}
 
+        {# Debug button code uncomment for 2fa setup
         <input type="checkbox" id="debug" name="debug" value="1">
         <label for="debug">debug</label><br><br>
+        #}
 
         <button type="submit">Log In</button>
     </form>
