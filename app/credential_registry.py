@@ -6,7 +6,7 @@ def sha256_hash(value):
 
 def generate_value():
     #Makes a random 64 character hex secret
-    return secrets.token_hex(32)
+    return secrets.token_hex(64)
 
 #Holds all the tracked credentials
 REGISTRY = {
