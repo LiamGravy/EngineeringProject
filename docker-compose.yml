@@ -28,6 +28,7 @@ services:
       - flask
 
   couchdb:
+    user: "5984:5984"
     build:
       context: .
       dockerfile: couchdb_dockerfile
