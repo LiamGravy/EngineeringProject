@@ -1,19 +1,28 @@
 FROM python
 
-WORKDIR /app
+#Making a group and user so FLASK isn't running as root.
+RUN groupadd -g 1001 flaskgroup && \
+    useradd -u 1001 -g flaskgroup -m flaskuser
 
+WORKDIR /app
+#Copying requirements.txt and installing dependencies
 COPY requirements.txt /app/requirements.txt
 RUN pip install -r requirements.txt
 
-RUN mkdir -p /app/logs
+#Creating a logs directory and changing ownership to the flaskuser so that the app can write logs to it.
+RUN mkdir -p /app/logs && \
+    chown -R flaskuser:flaskgroup /app/logs
 
-COPY templates /app/templates
-COPY app/*.py /app/
-
+#Copying the templates and app files to the container and changing ownership to the flaskuser so that the app can read them.
+COPY --chown=flaskuser:flaskgroup templates /app/templates
+COPY --chown=flaskuser:flaskgroup app/*.py /app/
 
 #Adds our CA to the trusted list so Flask can verify CouchDB (run make certs first)
 COPY certs/ca.crt /usr/local/share/ca-certificates/internal-ca.crt
 RUN update-ca-certificates
+
+#Switching to the flaskuser so that the app doesn't run as root.
+USER flaskuser
 
 EXPOSE 5000
 

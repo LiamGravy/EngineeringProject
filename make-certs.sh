@@ -69,5 +69,9 @@ rm flask.csr flask.ext couchdb.csr couchdb.ext nginx.csr nginx.ext
 #CouchDB runs as user 5984 inside its container so it needs to own its key to read it
 chown 5984:5984 couchdb.key
 
+#Flask runs as user 1001 inside its container so it needs to own its key to read it
+chown 1001:1001 flask.key
+chmod 640 flask.key
+
 #Check the certificates were signed properly
 openssl verify -x509_strict -CAfile ca.crt flask.crt couchdb.crt nginx.crt
