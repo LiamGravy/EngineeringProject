@@ -1,0 +1,108 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "GDS Transport", Arial, sans-serif;
+    color: #0b0c0c;
+    background-color: #ffffff;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+}
+
+.govuk-index-container {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+/* Header */
+.govuk-index-header {
+    background-color: #0b0c0c;
+    color: #ffffff;
+    border-bottom: 10px solid #1d70b8;
+    padding: 12px 0;
+}
+
+.govuk-index-brand {
+    display: inline-block;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.govuk-index-brand:focus {
+    outline: 3px solid transparent;
+    color: #0b0c0c;
+    background-color: #ffdd00;
+    box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c;
+}
+
+/* Main Content */
+.govuk-index-main {
+    flex: 1;
+    padding: 40px 0 60px;
+}
+
+.govuk-index-heading {
+    margin: 0 0 24px 0;
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #0b0c0c;
+    max-width: 630px;
+}
+
+.govuk-index-text {
+    margin: 0 0 20px 0;
+    font-size: 19px;
+    line-height: 1.5;
+    color: #0b0c0c;
+    max-width: 630px;
+}
+
+.govuk-index-link {
+    color: #1d70b8;
+    text-decoration: underline;
+    text-decoration-thickness: max(1px, 0.0625rem);
+    text-underline-offset: 0.1578em;
+}
+
+.govuk-index-link:hover {
+    color: #003078;
+    text-decoration-thickness: max(3px, 0.1875rem);
+}
+
+.govuk-index-link:visited {
+    color: #4c2c92;
+}
+
+.govuk-index-link:focus {
+    outline: 3px solid transparent;
+    color: #0b0c0c;
+    background-color: #ffdd00;
+    box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c;
+    text-decoration: none;
+}
+
+/* Footer */
+.govuk-index-footer {
+    background-color: #f3f2f1;
+    border-top: 1px solid #b1b4b6;
+    padding: 35px 0 40px;
+}
+
+.govuk-index-footer .govuk-index-text {
+    margin: 0;
+    font-size: 16px;
+    color: #505a5f;
+}

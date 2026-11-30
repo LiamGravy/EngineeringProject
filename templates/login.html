@@ -2,53 +2,92 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
 </head>
 <body>
-    <!-- Prints "Login Page" onto the webpage-->
-    <h2>Login Page</h2>
+    <header class="cx-header">
+        <div class="cx-width-container cx-header__container">
+            <a href="/" class="cx-header__logotype">
+                <span class="cx-header__logotype-text">COMPANY X</span>
+            </a>
+        </div>
+    </header>
 
-    <!-- Prints an error message onto the webpage if flask errors-->
-    {% if error %}
-        <p style="color: red;">{{ error }}</p>
-    {% endif %}
+    <div class="cx-width-container">
+        <div class="cx-phase-banner">
+            <span class="cx-tag">BETA</span>
+            <span class="cx-phase-banner__text">This is a new service – your feedback will help us to improve it.</span>
+        </div>
 
-    <!-- Uses POST method to send the login data to the route @app.route"/login" -->
-    <form method="POST" action="/login">
-        <!--Creates the table for Username and Password input-->
-        <label for="username">Username:</label><br>
-        <input type="text" id="username" name="username" required><br><br>
+        <main class="cx-main-wrapper" id="main-content">
+            <div class="cx-grid-column-two-thirds">
+                <!-- Prints "Login Page" onto the webpage -->
+                <h1 class="cx-heading-xl">Login Page</h1>
 
-        <label for="password">Password:</label><br>
-        <input type="password" id="password" name="password" required><br><br>
+                <!-- Prints an error message onto the webpage if flask errors -->
+                {% if error %}
+                    <div class="cx-error-summary" role="alert" tabindex="-1">
+                        <h2 class="cx-error-summary__title">There is a problem</h2>
+                        <div class="cx-error-summary__body">
+                            <p class="cx-error-message">{{ error }}</p>
+                        </div>
+                    </div>
+                {% endif %}
 
-        {# show password code cuz liam dumb and thought it was compliant
-        <input type= "checkbox" id="showpassword" onclick="togglePasswordVisibility()">
-        <label for="showpassword">Show Password</label><br><br>
-        <script>
-            function togglePasswordVisibility() {
-                // Grabs the element with the id "password" and checks what the input type is
-                var passwordInput = document.getElementById("password");
-                if (passwordInput.type === "password") 
-                {
-                    //If the input type was password, change it to text so it is visible.
-                    passwordInput.type = "text";
-                } 
-                else 
-                {
-                    //Whatever the input type was, change it to password.
-                    passwordInput.type = "password";
-                }
-            }
-        </script>
-        #}
+                <!-- Uses POST method to send the login data to the route @app.route("/login") -->
+                <form method="POST" action="/login">
+                    <div class="cx-form-group {% if error %}cx-form-group--error{% endif %}">
+                        <label class="cx-label" for="username">Username:</label>
+                        <input class="cx-input cx-input--width-20 {% if error %}cx-input--error{% endif %}" type="text" id="username" name="username" required>
+                    </div>
 
-        {# Debug button code uncomment for 2fa setup
-        <input type="checkbox" id="debug" name="debug" value="1">
-        <label for="debug">debug</label><br><br>
-        #}
+                    <div class="cx-form-group {% if error %}cx-form-group--error{% endif %}">
+                        <label class="cx-label" for="password">Password:</label>
+                        <input class="cx-input cx-input--width-20 {% if error %}cx-input--error{% endif %}" type="password" id="password" name="password" required>
+                    </div>
 
-        <button type="submit">Log In</button>
-    </form>
+                    {# show password code
+                    <div class="cx-checkboxes__item">
+                        <input class="cx-checkboxes__input" type="checkbox" id="showpassword" onclick="togglePasswordVisibility()">
+                        <label class="cx-checkboxes__label" for="showpassword">Show Password</label>
+                    </div>
+                    <script>
+                        function togglePasswordVisibility() {
+                            var passwordInput = document.getElementById("password");
+                            if (passwordInput.type === "password") {
+                                passwordInput.type = "text";
+                            } else {
+                                passwordInput.type = "password";
+                            }
+                        }
+                    </script>
+                    #}
+
+                    {# Debug button code uncomment for 2fa setup
+                    <div class="cx-checkboxes__item">
+                        <input class="cx-checkboxes__input" type="checkbox" id="debug" name="debug" value="1">
+                        <label class="cx-checkboxes__label" for="debug">debug</label>
+                    </div>
+                    #}
+
+                    <button type="submit" class="cx-button">Log In</button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <footer class="cx-footer">
+        <div class="cx-width-container">
+            <ul class="cx-footer__inline-list">
+                <li><a class="cx-footer__link" href="#">Help</a></li>
+                <li><a class="cx-footer__link" href="#">Privacy</a></li>
+                <li><a class="cx-footer__link" href="#">Cookies</a></li>
+                <li><a class="cx-footer__link" href="#">Accessibility statement</a></li>
+            </ul>
+            <p class="cx-footer__licence">© Company X</p>
+        </div>
+    </footer>
 </body>
 </html>

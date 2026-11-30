@@ -17,6 +17,9 @@ RUN mkdir -p /app/logs && \
 COPY --chown=flaskuser:flaskgroup templates /app/templates
 COPY --chown=flaskuser:flaskgroup app/*.py /app/
 
+#Copying the css file to the static directory and changing ownership to the flaskuser so that the app can read it.
+COPY --chown=flaskuser:flaskgroup static /app/static
+
 #Adds our CA to the trusted list so Flask can verify CouchDB (run make certs first)
 COPY certs/ca.crt /usr/local/share/ca-certificates/internal-ca.crt
 RUN update-ca-certificates

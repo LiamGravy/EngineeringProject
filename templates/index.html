@@ -1,9 +1,29 @@
-<html>
-    <head>
-        <title>My App</title>
-    </head>
-    <body>
-        <h1>Company X Home Page</h1>
-        <p>Please <a href="{{ url_for('login_page') }}">login</a> to continue.</p>
-    </body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home Page</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
+</head>
+<body>
+    <header class="govuk-index-header">
+        <div class="govuk-index-container">
+            <a class="govuk-index-brand" href="{{ url_for('login_page') }}">Company X</a>
+        </div>
+    </header>
+
+    <main class="govuk-index-main">
+        <div class="govuk-index-container">
+            <h1 class="govuk-index-heading">Company X Home Page</h1>
+            <p class="govuk-index-text">Please <a class="govuk-index-link" href="{{ url_for('login_page') }}">login</a> to continue.</p>
+        </div>
+    </main>
+
+    <footer class="govuk-index-footer">
+        <div class="govuk-index-container">
+            <p class="govuk-index-text">Company X</p>
+        </div>
+    </footer>
+</body>
 </html>
