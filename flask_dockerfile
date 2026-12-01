@@ -30,4 +30,4 @@ USER flaskuser
 EXPOSE 5000
 
 #Gunicorn runs the app over HTTPS
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "4", "--certfile", "/certs/flask.crt", "--keyfile", "/certs/flask.key", "web_app:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "4", "--certfile", "/certs/flask.crt", "--keyfile", "/certs/flask.key", "--ciphers", "ECDHE-RSA-AES256-GCM-SHA384", "web_app:app"]

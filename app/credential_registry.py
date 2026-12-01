@@ -37,7 +37,7 @@ def create_credential(name, expires_date):
 def rotate_credential(name):
     #Gives the credential a new value and sets expiry to 1 year
     if name not in REGISTRY:
-        logs.logging.warning(f"Tried to rotate unknown credential {name}")
+        logs.logging.warning(f"Tried to rotate unknown credential {name[:64]!r}")
         return False
     new_value = generate_value()
     REGISTRY[name]["value"] = new_value
@@ -50,7 +50,7 @@ def rotate_credential(name):
 def revoke_credential(name):
     #Removes the credential from the registry
     if name not in REGISTRY:
-        logs.logging.warning(f"Tried to revoke unknown credential {name}")
+        logs.logging.warning(f"Tried to revoke unknown credential {name[:64]!r}")
         return False
 
     del REGISTRY[name]

@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 import database, logs, MFA, credential_registry
-import datetime, time, os, secrets
+import datetime, time, os, secrets, re
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -14,6 +14,8 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax'
 )
+#Sets max upload size 
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 
 
 @app.route('/')
 def index():
@@ -30,12 +32,12 @@ def login_page():
         password = request.form['password']
         #Check if username exists in the database
         if database.check_user(username) == False:
-            logs.logging.warning(f"User {username} attempted to log in but does not exist")
+            logs.logging.warning(f"User {username[:64]!r} attempted to log in but does not exist")
             return render_template('login.html', error="Invalid username or password. Please try again.")
 
         #Check if the account is locked
         if database.is_account_locked(username):
-            logs.logging.warning(f"User {username} attempted to log in but account is locked")
+            logs.logging.warning(f"User {username[:64]!r} attempted to log in but account is locked")
             return render_template('login.html', error="Account is locked due to too many failed attempts.")
 
         #Check if the login is correct, if not adds to failed attempts and locks after 3
@@ -185,11 +187,27 @@ def create_credential():
         name = request.form['name']
         expires = request.form['expires']
 
+        #Checks if the name is valid
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", name):
+            logs.logging.warning(f"Attempted to create credential {name[:64]!r} with invalid name format")
+            return "Invalid credential name. Must be 1-64 characters long and can only contain letters, numbers, dots, underscores, and hyphens.", 400        
+
         #Checks the date is in the right format and turns it into a date object
         try:
             expires_date = datetime.datetime.strptime(expires, '%Y-%m-%d').date()
         except ValueError:
+            logs.logging.warning(f"Attempted to create credential {name[:64]!r} with invalid expiration date format {expires[:64]!r}")
             return "Invalid date format. Please use YYYY-MM-DD.", 400
+
+        #Checks the date is in the future
+        if expires_date <= datetime.date.today():
+            logs.logging.warning(f"Attempted to create credential {name[:64]!r} with past expiration date {expires_date}") 
+            return "Expiration date must be in the future.", 400
+        elif expires_date > datetime.date.today() + datetime.timedelta(days=365):
+            logs.logging.warning(f"Attempted to create credential {name[:64]!r} with expiration date {expires_date} more than 1 year in the future")
+            return "Expiration date cannot be more than 1 year in the future.", 400
+        
+
 
         #Fails if the name is already taken
         if not credential_registry.create_credential(name, expires_date):

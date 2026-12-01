@@ -1,5 +1,8 @@
 FROM couchdb:3
 
+
+
+
 #Turns on HTTPS for CouchDB using the certificate 
 
 RUN printf '%s\n' "[ssl]" \
@@ -7,3 +10,9 @@ RUN printf '%s\n' "[ssl]" \
     "cert_file = /certs/couchdb.crt" \
     "key_file = /certs/couchdb.key" \
     > /opt/couchdb/etc/local.d/00-ssl.ini
+
+
+#Forces couchdb to use sha256
+RUN printf '%s\n' "[chttpd_auth]" \
+    "hash_algorithms = sha256" \
+    > /opt/couchdb/etc/local.d/10-auth.ini

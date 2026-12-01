@@ -1,42 +1,69 @@
-import couchdb, time, logs, os
+import couchdb3, httpx, re, time, logs, os, ssl, json, base64, hashlib, hmac
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 load_dotenv() 
+
+#Tells couchdb to use the internal CA cert for SSL 
+ssl_context = ssl.create_default_context(cafile="/usr/local/share/ca-certificates/internal-ca.crt")
+
+#gets the database encryption key
+ENCRYPTION_KEY = base64.b64decode(os.getenv("DATABASE_ENCRYPTION_KEY"))
+aes = AESGCM(ENCRYPTION_KEY)
+
+#Gets the username hashing key cuz we need to hide the username in the db
+USERNAME_KEY = bytes.fromhex(os.getenv("USERNAME_HASHING_KEY"))
 
 #Set up CouchDB server
 max_retries = 5
 for i in range(max_retries):
     #Try to connect to the server, if it doesnt connect wait 5 seconds
     try:
-        couch = couchdb.Server(f"https://{os.getenv('COUCHDB_USER')}:{os.getenv('COUCHDB_PASSWORD')}@couchdb:{os.getenv('COUCHDB_PORT')}/")
-        
-        for sys_db in ["_users", "_replicator"]:
-            if sys_db not in couch:
-                couch.create(sys_db)
-        
-        DatabaseName = "users"
-        if DatabaseName not in couch:
-            db = couch.create(DatabaseName)
-        else:
-            db = couch[DatabaseName]
+        #The new bullshit we have to do to use couchdb3 cuz fuck life and everyone and couchdb most specifically
+        session = httpx.Client(
+            verify=ssl_context,
+            headers={"Accept": "application/json", "Content-Type": "application/json"},
+            trust_env=False
+        )
+        couch = couchdb3.Server(
+            f"https://couchdb:{os.getenv('COUCHDB_PORT')}",
+            user=os.getenv("COUCHDB_USER"),
+            password=os.getenv("COUCHDB_PASSWORD"),
+            auth_method="basic",
+            timeout=10,
+            session=session
+        )
+
+        for name in ["_users", "_replicator", "users"]:
+            if name not in couch:
+                couch.create(name)
+
+        db = couch.get("users", check=True)
         break
-    
-    
-    except Exception as error:
+
+    except Exception:
         if i < max_retries - 1:
             time.sleep(5)
         else:
-            raise error
+            raise
 
+
+def hash_username(username):
+    #Hashes the username using HMAC with SHA-256 and the USERNAME_KEY so we can hide the username
+    return hmac.new(USERNAME_KEY, username.encode(), hashlib.sha256).hexdigest()
 
 def create_user(username, password, email):
     #Checks if the user exists, if not, hash password and store it
-    if username not in db:
+    if hash_username(username) not in db:
         if len(password) <= 15:
             logs.logging.warning(f"Account Creation Failed: Password for user {username} is too short")
         else:
-            db[username] = {
-                'password' : generate_password_hash(password),
+            #More pathetic and completely stupid couchdb3 bullshit
+            save_user({
+                '_id' : hash_username(username), # <- this can go suck a dick because its stupid and dumb and i hate it
+                'username' : username,
+                #Using pbkdf2:sha256 with salt of 22 to meet SP 800-132 for FIPS
+                'password' : generate_password_hash(password, method = 'pbkdf2:sha256:600000', salt_length = 22),
                 'email' : email,
                 'totp_key' : None,
                 'email_code' : None,
@@ -46,16 +73,51 @@ def create_user(username, password, email):
                 'failed_attempts' : 0,
                 'locked_time' : 0,
                 'session_id' : None
-        }
-        print(f"User {username} created with password hash: {db[username]['password']}")
+            })
+            print(f"User {username} created")
     else:
         print(f"User {username} already exists.")
 
 
+def save_user(user_doc):
+    #Encrypts everting in the user except the id
+    id = user_doc['_id']
+    #Creates a dicitonary of all the user data (well except the id)
+    data = {}
+    for key, value in user_doc.items():
+        if key != '_id' and key != "_rev":
+            data[key] = value
+    #Uses random nonce so its different every time
+    nonce = os.urandom(12) #haha funny nonce
+    #Encrypts the data with AES-GCM
+    encrypted_data = aes.encrypt(nonce, json.dumps(data).encode(), id.encode())
+    #Stores the now encrypted data hell yeah
+    store_data = {}
+    store_data['_id'] = id
+    store_data['data'] = base64.b64encode(nonce + encrypted_data).decode()
+
+    if '_rev' in user_doc:
+        store_data['_rev'] = user_doc['_rev']
+
+    db.save(store_data)
+
+def load_user(username):
+    user_id = hash_username(username)
+    #Loads the encrypted user data
+    stored = db[user_id]
+    #Decodes it from base 64
+    raw = base64.b64decode(stored["data"])
+    #Decrypts the data 
+    user_doc = json.loads(aes.decrypt(raw[:12], raw[12:], user_id.encode()))
+    #Loads it to the user doc so we can use it like normal :cool sunglasses:
+    user_doc["_id"] = user_id
+    user_doc["_rev"] = stored["_rev"]
+    return user_doc
+
 def verify_login(username, password):
-    if username in db:
+    if hash_username(username) in db:
         #Gets the stored password hash for the username
-        stored_password_hash = db[username]['password']
+        stored_password_hash = load_user(username)['password']
 
         #Compares the password with the stored password hash
         if check_password_hash(stored_password_hash, password):
@@ -72,87 +134,88 @@ def verify_login(username, password):
 create_user(os.getenv("ADMIN_USER"), os.getenv("ADMIN_PASSWORD"), os.getenv("ADMIN_EMAIL"))
 
 def check_user(username):
-    if username in db:
-        return True
-    return False
+    #EVEN MORE STUPID COUCHDB3 BULLSHIT BECUASE SOME DUMB STUPID METHOD OF STORING USERNAMES 
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", username):
+        return False
+    return hash_username(username) in db
 
 def get_totp_key(username):
     #Retrieves the TOTP key for a user from database
-    if username in db:
-        user_doc = db[username]
+    if hash_username(username) in db:
+        user_doc = load_user(username)
         return user_doc.get('totp_key')
     return None
 
 def store_totp_key(username, key):
     #Stores the TOTP key in the database
-    user_doc = db[username]
+    user_doc = load_user(username)
     user_doc['totp_key'] = key
-    db.save(user_doc)
+    save_user(user_doc)
 
 def get_user_email(username):
     #Retrieves the email address for a user from database
-    if username in db:
-        user_doc = db[username]
+    if hash_username(username) in db:
+        user_doc = load_user(username)
         return user_doc.get('email')
     return None
 
 def store_email_code(username, code_hash, expiry):
     #Stores the email code hash and expiry time in the database
-    user_doc = db[username]
+    user_doc = load_user(username)
     user_doc['email_code'] = code_hash
     user_doc['email_expiry'] = expiry
-    db.save(user_doc)
+    save_user(user_doc)
 
 def get_email_code(username):
     #Retrieves the email code hash for a user from database
-    if username in db:
-        user_doc = db[username]
+    if hash_username(username) in db:
+        user_doc = load_user(username)
         return user_doc.get('email_code')
     return None
 
 def set_email_sent_time(username, sent_time):
     #Stores the time the email was sent in the database
-    user_doc = db[username]
+    user_doc = load_user(username)
     user_doc['email_sent_time'] = sent_time
-    db.save(user_doc)
+    save_user(user_doc)
 
 def get_email_sent_time(username):
     #Retrieves the time the email was sent for a user from database
-    if username in db:
-        user_doc = db[username]
+    if hash_username(username) in db:
+        user_doc = load_user(username)
         return user_doc.get('email_sent_time', 0)
     return 0
 
 def get_email_expiry(username):
     #Retrieves the email expiry time for a user from database
-    if username in db:
-        user_doc = db[username]
+    if hash_username(username) in db:
+        user_doc = load_user(username)
         return user_doc.get('email_expiry')
     return None
 
 def clear_email_code(username):
     #Clears the email code and expiry time for a user in the database
-    user_doc = db[username]
+    user_doc = load_user(username)
     user_doc['email_code'] = None
     user_doc['email_expiry'] = 0
-    db.save(user_doc)
+    save_user(user_doc)
 
 def store_account_login_time(username, login_time):
     #Stores the account login time in the database
-    user_doc = db[username]
+    user_doc = load_user(username)
     user_doc['account_login_time'] = login_time
-    db.save(user_doc)
+    save_user(user_doc)
 
 def get_account_login_time(username):
     #Retrieves the account login time for a user from database
-    if username in db:
-        user_doc = db[username]
+    if hash_username(username) in db:
+        user_doc = load_user(username)
         return user_doc.get('account_login_time')
     return None
 
 def is_account_locked(username):
-    if username in db:
-        user_doc = db[username]
+    if hash_username(username) in db:
+        user_doc = load_user(username)
         failed_attempts = user_doc.get('failed_attempts', 0)
         locked_time = user_doc.get('locked_time', 0)
 
@@ -160,48 +223,48 @@ def is_account_locked(username):
             return False
         elif locked_time == 0:
             user_doc['locked_time'] = time.time() + 900
-            db.save(user_doc)
+            save_user(user_doc)
             return True
         elif time.time() < locked_time:
             user_doc['locked_time'] = time.time() + 900
-            db.save(user_doc)
+            save_user(user_doc)
             return True
         else:
             user_doc['failed_attempts'] = 0
             user_doc['locked_time'] = 0
-            db.save(user_doc)
+            save_user(user_doc)
             return False
     else:
         return False
 
 def get_failed_attempts(username):
     #Retrieves the number of failed login attempts for a user from the database
-    if username in db:
-        user_doc = db[username]
+    if hash_username(username) in db:
+        user_doc = load_user(username)
         return user_doc.get('failed_attempts', 0)
     return 0
 
 def store_failed_attempts(username):
     #Stores the number of failed login attempts in the database
-    user_doc = db[username]
+    user_doc = load_user(username)
     user_doc['failed_attempts'] = 1 + get_failed_attempts(username)
-    db.save(user_doc)
+    save_user(user_doc)
 
 def reset_failed_attempts(username):
     #Resets the number of failed login attempts in the database
-    user_doc = db[username]
+    user_doc = load_user(username)
     user_doc['failed_attempts'] = 0
-    db.save(user_doc)
+    save_user(user_doc)
 
 def store_session_id(username, session_id):
     #Stores the session ID in the database
-    user_doc = db[username]
+    user_doc = load_user(username)
     user_doc['session_id'] = session_id
-    db.save(user_doc)
+    save_user(user_doc)
 
 def get_session_id(username):
     #Retrieves the session ID for a user from the database
-    if username in db:
-        user_doc = db[username]
+    if hash_username(username) in db:
+        user_doc = load_user(username)
         return user_doc.get('session_id')
     return None

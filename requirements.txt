@@ -1,7 +1,8 @@
 flask
-couchdb
+couchdb3
 pyotp
 qrcode
 pillow
 python-dotenv
 gunicorn
+cryptography
