@@ -2,6 +2,9 @@ services:
   flask:
     env_file:
       - ".env"
+    environment:
+        COUCHDB_PASSWORD: ""
+        COUCHDB_PASSWORD_HASH: ""
     build:
       context: .
       dockerfile: flask_dockerfile
@@ -22,8 +25,8 @@ services:
       - ./certs/nginx.crt:/certs/nginx.crt:ro
       - ./certs/nginx.key:/certs/nginx.key:ro
     ports:
-      - "80:80"
-      - "443:443"
+      - "80:8080"
+      - "443:8443"
     depends_on:
       - flask
 

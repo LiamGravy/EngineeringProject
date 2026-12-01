@@ -27,16 +27,13 @@ for i in range(max_retries):
         )
         couch = couchdb3.Server(
             f"https://couchdb:{os.getenv('COUCHDB_PORT')}",
-            user=os.getenv("COUCHDB_USER"),
-            password=os.getenv("COUCHDB_PASSWORD"),
+            user=os.getenv("COUCHDB_USER2"),
+            password=os.getenv("COUCHDB_PASSWORD2"),
             auth_method="basic",
             timeout=10,
             session=session
         )
 
-        for name in ["_users", "_replicator", "users"]:
-            if name not in couch:
-                couch.create(name)
 
         db = couch.get("users", check=True)
         break

@@ -73,5 +73,9 @@ chown 5984:5984 couchdb.key
 chown 1001:1001 flask.key
 chmod 640 flask.key
 
+#Nginx runs as user 101 inside its container so it needs to own its key to read it
+chown 101:101 nginx.key
+chmod 640 nginx.key
+
 #Check the certificates were signed properly
 openssl verify -x509_strict -CAfile ca.crt flask.crt couchdb.crt nginx.crt

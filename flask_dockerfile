@@ -14,15 +14,18 @@ RUN mkdir -p /app/logs && \
     chown -R flaskuser:flaskgroup /app/logs
 
 #Copying the templates and app files to the container and changing ownership to the flaskuser so that the app can read them.
-COPY --chown=flaskuser:flaskgroup templates /app/templates
-COPY --chown=flaskuser:flaskgroup app/*.py /app/
+COPY templates /app/templates
+COPY app/*.py /app/
 
 #Copying the css file to the static directory and changing ownership to the flaskuser so that the app can read it.
-COPY --chown=flaskuser:flaskgroup static /app/static
+COPY static /app/static
 
 #Adds our CA to the trusted list so Flask can verify CouchDB (run make certs first)
 COPY certs/ca.crt /usr/local/share/ca-certificates/internal-ca.crt
 RUN update-ca-certificates
+
+#Gives perms to read only
+RUN chmod -R u=rwX,go=rX /app
 
 #Switching to the flaskuser so that the app doesn't run as root.
 USER flaskuser

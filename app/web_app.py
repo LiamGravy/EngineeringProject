@@ -19,7 +19,7 @@ app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return redirect(url_for('login_page'))
 
 #When the users presses the submit button on the login page it routes here
 @app.route('/login', methods = ['POST', 'GET'])

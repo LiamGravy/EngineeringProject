@@ -10,10 +10,10 @@ SMTP_PORT = 465
 
 def create_totp(username):
     #Generate a random key and stores it in the database
-    key = pyotp.random_base32(length=52)
+    key = pyotp.random_base32()
     database.store_totp_key(username, key)
 
-    totp = pyotp.TOTP(key, digest=hashlib.sha256).provisioning_uri(name=username, issuer_name = "Engineering")
+    totp = pyotp.TOTP(key).provisioning_uri(name=username, issuer_name = "Engineering")
 
     #Makes QR code using bytes to make it work on the webpage??
     qr = io.BytesIO() # In C this would be a pointer but python is gay
@@ -31,7 +31,7 @@ def verify_totp(username, code, method):
             #Authenticator not set up yet
             logs.logging.warning(f"No authenticator key set up for user {username}")
             return False
-        if pyotp.TOTP(key, digest=hashlib.sha256).verify(code,valid_window=1):
+        if pyotp.TOTP(key).verify(code,valid_window=1):
             logs.logging.info(f"Authenticator code for user {username} verified")
             return True
 
