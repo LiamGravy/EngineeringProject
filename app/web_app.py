@@ -1,21 +1,30 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 import database, logs, MFA, credential_registry
+from werkzeug.middleware.proxy_fix import ProxyFix
 import datetime, time, os, secrets, re
 from dotenv import load_dotenv
 load_dotenv()
 
 # Intialise the Flask app
 app = Flask(__name__)
-#Create secret key for sessions in flask 
 
+# Forwards the IP from NGINX to the app so we can log the ips
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
+
+#Create secret key for sessions in flask 
 app.secret_key = os.getenv("FLASK_SECRET_KEY")
 app.config.update(
-    SESSION_COOKIE_SECURE=True, 
+    #Apparently the "__Host-Session" makes it more secure as it requires a cookie to have these exact settings
+    SESSION_COOKIE_NAME = "__Host-Session",
+    #Sets the 'Secure' flag to True, this means the cookie will only be sent over HTTPS for "Man in the middle protection"
+    SESSION_COOKIE_SECURE=True,
+    #Sets the 'HttpOnly' flag to True, this means the cookie cannot be accessed by javascript for "Cross Site Scripting protection" 
     SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE='Lax'
-)
-#Sets max upload size 
-app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 
+    #Sets the 'Same Site' flag to Strict this means the cookie will only work if sent from the local host for "Cross Site Request Forgery protection"
+    SESSION_COOKIE_SAMESITE='Strict',
+    #Sets the maximum request size to prevent DDOS attacks (16kb max)
+    MAX_CONTENT_LENGTH = 16 * 1024
+) 
 
 @app.route('/')
 def index():
@@ -58,7 +67,6 @@ def login_page():
         session['pending_user'] = username
 
         #Debug button code uncomment for 2fa setup
-        # #Check if the debug mode is set (used if the database was cleared in testing)
         # if request.form.get('debug'):
         #     key, qr_image = MFA.create_totp(username)
         #     logs.logging.warning("Setting up authenticator")
@@ -154,7 +162,7 @@ def tracker_page():
     if 'admin' not in session:
         return redirect(url_for('login_page'))
 
-    return render_template('tracker.html', username=session['admin'], registry=credential_registry.get_sorted_credentials())
+    return render_template('tracker.html', username=session['admin'], registry=credential_registry.get_sorted_credentials(), revoked=credential_registry.get_sorted_credentials("revoked"))
 
 #Rotates a credential 
 @app.route('/rotate/<name>', methods=['POST'])
@@ -162,7 +170,7 @@ def rotate(name):
     if 'admin' not in session:
         return redirect(url_for('login_page'))
 
-    if not credential_registry.rotate_credential(name):
+    if not credential_registry.rotate_credential(name, session['admin']):
         return "Unknown credential.", 404
     return redirect(url_for('tracker_page'))
 
@@ -172,7 +180,7 @@ def revoke(name):
     if 'admin' not in session:
         return redirect(url_for('login_page'))
 
-    if not credential_registry.revoke_credential(name):
+    if not credential_registry.revoke_credential(name, session['admin']):
         return "Unknown credential.", 404
     return redirect(url_for('tracker_page'))
 
@@ -210,7 +218,7 @@ def create_credential():
 
 
         #Fails if the name is already taken
-        if not credential_registry.create_credential(name, expires_date):
+        if not credential_registry.create_credential(name, expires_date, session['admin']):
             return "Credential name already exists.", 400
         return redirect(url_for('tracker_page'))
 

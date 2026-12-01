@@ -2,6 +2,6 @@
 *.env
 __pycache__/
 *pyc 
-
+couch-setup.sh
 #Ignores the certificates folder so private keys never get pushed
 certs/

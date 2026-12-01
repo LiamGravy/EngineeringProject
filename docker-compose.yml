@@ -11,10 +11,13 @@ services:
     volumes:
       - ./certs/flask.crt:/certs/flask.crt:ro
       - ./certs/flask.key:/certs/flask.key:ro
+      - flask_logs:/app/logs
     expose:
       - "5000"
     depends_on:
-      - couchdb
+      couchdb-setup:
+        condition: service_completed_successfully
+      #-couchdb:
 
   nginx:
     build:
@@ -44,5 +47,26 @@ services:
       - ./certs/couchdb.key:/certs/couchdb.key:ro
     restart: unless-stopped
 
+  couchdb-setup: #AI GENERATED SET UP FOR PERMISSIONS remove before submission
+    image: couchdb:3
+    user: "5984:5984"
+    #Removes Windows line endings before running the script
+    entrypoint: ["sh", "-c", "tr -d '\\r' < /couch-setup.sh | sh"]
+    environment:
+      ADMIN_USER: ${COUCHDB_USER}
+      ADMIN_PASS: ${COUCHDB_PASSWORD}
+      APP_USER: ${COUCHDB_USER2}
+      APP_PASS: ${COUCHDB_PASSWORD2}
+    volumes:
+      - ./couch-setup.sh:/couch-setup.sh:ro
+      - ./certs/ca.crt:/certs/ca.crt:ro
+    depends_on:
+      - couchdb
+
 volumes:
+  flask_logs:
+    external: true
+    name: app_logs
   couchdb_data:
+    external: true
+    name: app_credentials

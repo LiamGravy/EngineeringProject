@@ -19,7 +19,7 @@ max_retries = 5
 for i in range(max_retries):
     #Try to connect to the server, if it doesnt connect wait 5 seconds
     try:
-        #The new bullshit we have to do to use couchdb3 cuz fuck life and everyone and couchdb most specifically
+        #Set up for CouchDB3 note this is completely different from couchdb which we used orignally 
         session = httpx.Client(
             verify=ssl_context,
             headers={"Accept": "application/json", "Content-Type": "application/json"},
@@ -55,9 +55,9 @@ def create_user(username, password, email):
         if len(password) <= 15:
             logs.logging.warning(f"Account Creation Failed: Password for user {username} is too short")
         else:
-            #More pathetic and completely stupid couchdb3 bullshit
+            # Create base user dictionary to hold all the user data
             save_user({
-                '_id' : hash_username(username), # <- this can go suck a dick because its stupid and dumb and i hate it
+                '_id' : hash_username(username), #Hashes the username so it is not stored in plain text in the database
                 'username' : username,
                 #Using pbkdf2:sha256 with salt of 22 to meet SP 800-132 for FIPS
                 'password' : generate_password_hash(password, method = 'pbkdf2:sha256:600000', salt_length = 22),
@@ -71,45 +71,48 @@ def create_user(username, password, email):
                 'locked_time' : 0,
                 'session_id' : None
             })
-            print(f"User {username} created")
+            logs.logging.info(f"Account Created: User {username!r} created")
     else:
-        print(f"User {username} already exists.")
+        logs.logging.warning(f"Account Creation Failed: User {username!r} already exists.")
 
 
 def save_user(user_doc):
-    #Encrypts everting in the user except the id
+    #Encrypts everything in the user dictionary except the id
     id = user_doc['_id']
     #Creates a dicitonary of all the user data (well except the id)
     data = {}
     for key, value in user_doc.items():
         if key != '_id' and key != "_rev":
             data[key] = value
-    #Uses random nonce so its different every time
-    nonce = os.urandom(12) #haha funny nonce
+
+    #Uses random nonce so the encryption changes every time
+    nonce = os.urandom(12)
     #Encrypts the data with AES-GCM
     encrypted_data = aes.encrypt(nonce, json.dumps(data).encode(), id.encode())
-    #Stores the now encrypted data hell yeah
+
+    #Stores the now encrypted data
     store_data = {}
     store_data['_id'] = id
     store_data['data'] = base64.b64encode(nonce + encrypted_data).decode()
 
+    #_rev is the current revision, check it to avoid conflicts with other writes
     if '_rev' in user_doc:
         store_data['_rev'] = user_doc['_rev']
 
     db.save(store_data)
 
 def load_user(username):
+    #Loads the userdata  from database, decrypts it and returns it as a dictionary
     user_id = hash_username(username)
-    #Loads the encrypted user data
+    
     stored = db[user_id]
-    #Decodes it from base 64
     raw = base64.b64decode(stored["data"])
-    #Decrypts the data 
     user_doc = json.loads(aes.decrypt(raw[:12], raw[12:], user_id.encode()))
-    #Loads it to the user doc so we can use it like normal :cool sunglasses:
+
     user_doc["_id"] = user_id
     user_doc["_rev"] = stored["_rev"]
     return user_doc
+
 
 def verify_login(username, password):
     if hash_username(username) in db:
@@ -131,7 +134,7 @@ def verify_login(username, password):
 create_user(os.getenv("ADMIN_USER"), os.getenv("ADMIN_PASSWORD"), os.getenv("ADMIN_EMAIL"))
 
 def check_user(username):
-    #EVEN MORE STUPID COUCHDB3 BULLSHIT BECUASE SOME DUMB STUPID METHOD OF STORING USERNAMES 
+    #Checks if the username is in a valid format and exists in the database (we need regex because an incorrect format would crash the hash function)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", username):
         return False
     return hash_username(username) in db
@@ -265,3 +268,7 @@ def get_session_id(username):
         user_doc = load_user(username)
         return user_doc.get('session_id')
     return None
+
+
+
+

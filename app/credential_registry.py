@@ -1,58 +1,111 @@
-import secrets, datetime, logs, hashlib
+import secrets, datetime, logs, hashlib, credential_database
 
 # Hashes a value using SHA-256 and returns the hex digest
 def sha256_hash(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
 def generate_value():
-    #Makes a random 64 character hex secret
+    #Makes a random 128 character hex secret
     return secrets.token_hex(64)
 
-#Holds all the tracked credentials
-REGISTRY = {
-    "payments-api-key": {"value": secrets.token_hex(32), "expires": datetime.date(2026, 5, 12), "hashed_value": None},
-    "partner-tls-cert": {"value": secrets.token_hex(32), "expires": datetime.date(2026, 9, 20), "hashed_value": None},
-}
+def current_time():
+    #Returns the current time in UTC
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
-#This goes throough the registry as a loop, hashes the value and then chucks it in the hashed value column so I can call that instead of the actual value.
-for cred in REGISTRY.values():
-    cred["hashed_value"] = sha256_hash(cred["value"])
+def credential_exists(name):
+    #Checks if a credential exists in the database
+    return credential_database.hash_credential_name(name) in credential_database.credential_db
 
-def get_sorted_credentials():
-    #Returns the credentials as a list sorted soonest-expiring first
-    return sorted(REGISTRY.items(), key=lambda item: item[1]["expires"])
+def access_tracking(credential, action, username, old_hash, new_hash):
+    #Records the action taken on a credential 
+    credential["history"].append({
+        "action": action,
+        "by" : username,
+        "time": current_time(),
+        "old_hash": old_hash,
+        "new_hash": new_hash
+    })
 
-def create_credential(name, expires_date):
-    #Adds a new credential with a random value, return False if the name exists
-    if name in REGISTRY:
-        logs.logging.warning(f"Credential {name} already exists")
+def get_sorted_credentials(status="active"):
+    #Returns the credentials with status , sorted by soonest expiring first
+    credentials = []
+    for credential in credential_database.load_all_credentials():
+        if credential["status"] == status:
+            credentials.append((credential["name"], credential))
+    return sorted(credentials, key=lambda item: item[1]["expires"])
+
+def create_credential(name, expiry_date, username):
+    #Creates a new credential with a name, expiry date and the username of the person creating it
+    if credential_exists(name):
+        logs.logging.warning(f"User {username!r} tried to create credential {name!r} which already exists")
         return False
 
     new_value = generate_value()
-    REGISTRY[name] = {"value": new_value, "expires": expires_date, "hashed_value": sha256_hash(new_value)}
-    logs.logging.info(f"Credential {name} created")
+    new_hash = sha256_hash(new_value)
+    credential = {
+        "_id": credential_database.hash_credential_name(name),
+        "name": name,
+        "value": new_value,
+        "hashed_value": new_hash,
+        "expires": expiry_date.isoformat(),
+        "status": "active",
+        "history": []
+    }
+    access_tracking(credential, "created", username, None, new_hash)
+    credential_database.save_credential(credential)
+    logs.logging.info(f"Credential {name!r} created by {username!r}")
     return True
 
-
-def rotate_credential(name):
+def rotate_credential(name, username):
     #Gives the credential a new value and sets expiry to 1 year
-    if name not in REGISTRY:
-        logs.logging.warning(f"Tried to rotate unknown credential {name[:64]!r}")
+    if not credential_exists(name):
+        logs.logging.warning(f"User {username!r} tried to rotate unknown credential {name[:64]!r}")
         return False
+    
+    credential = credential_database.load_credential(name)
+    if credential["status"] != "active":
+        logs.logging.warning(f"User {username!r} tried to rotate revoked credential {name!r}")
+        return False
+    
+    #Get old hash so it can be recorded in history
+    old_hash = credential["hashed_value"]
+    
+    #Create a new credential and hash it
     new_value = generate_value()
-    REGISTRY[name]["value"] = new_value
-    REGISTRY[name]["expires"] = datetime.date.today() + datetime.timedelta(days=365)
-    REGISTRY[name]["hashed_value"] = sha256_hash(new_value)
-    logs.logging.info(f"Credential {name} rotated")
+    credential["value"] = new_value
+    credential["hashed_value"] = sha256_hash(new_value)
+
+    #Set the new expiry date
+    credential["expires"] = (datetime.date.today() + datetime.timedelta(days=365)).isoformat()
+
+    #Add to the history log
+    access_tracking(credential, "rotated", username, old_hash, credential["hashed_value"])
+
+    #Save it
+    credential_database.save_credential(credential)
+    logs.logging.info(f"Credential {name!r} rotated by {username!r}")
     return True
 
+def revoke_credential(name, username):
+    #Revokes credential
 
-def revoke_credential(name):
-    #Removes the credential from the registry
-    if name not in REGISTRY:
-        logs.logging.warning(f"Tried to revoke unknown credential {name[:64]!r}")
+    
+    if not credential_exists(name):
+        logs.logging.warning(f"User {username!r} tried to revoke unknown credential {name[:64]!r}")
         return False
 
-    del REGISTRY[name]
-    logs.logging.info(f"Credential {name} revoked")
+    credential = credential_database.load_credential(name)
+    if credential["status"] != "active":
+        logs.logging.warning(f"User {username!r} tried to revoke already revoked credential {name!r}")
+        return False  
+
+    credential["status"] = "revoked"
+    del credential["value"] #Deletes the value
+
+    #Add to the history log
+    access_tracking(credential, "revoked", username, credential["hashed_value"], None)
+
+    #Save it
+    credential_database.save_credential(credential)
+    logs.logging.info(f"Credential {name!r} revoked by {username!r}")
     return True

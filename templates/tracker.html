@@ -40,6 +40,28 @@
         {% endfor %}
     </table>
 
+    <h2>Revoked Credentials</h2>
+    <table border="1" cellpadding="6">
+        <tr>
+            <th>Name</th>
+            <th>Revoked At (UTC)</th>
+            <th>Revoked By</th>
+            <th>Last Hash</th>
+        </tr>
+        {% for name, info in revoked %}
+        <tr>
+            <td>{{ name }}</td>
+            <td>{{ info.history[-1].time }}</td>
+            <td>{{ info.history[-1].by }}</td>
+            <td>{{ info.hashed_value[:12] }}</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="4">No revoked credentials.</td>
+        </tr>
+        {% endfor %}
+    </table>
+
     <script>
         setTimeout(function () { window.location.href = '/logout';}, 30000); 
     </script>
