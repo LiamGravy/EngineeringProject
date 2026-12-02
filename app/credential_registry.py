@@ -41,7 +41,7 @@ def create_credential(name, expiry_date, username):
         return False
 
     new_value = generate_value()
-    new_hash = sha256_hash(new_value)
+    new_hash = f"sha256:{sha256_hash(new_value)}"
     credential = {
         "_id": credential_database.hash_credential_name(name),
         "name": name,
@@ -73,7 +73,7 @@ def rotate_credential(name, username):
     #Create a new credential and hash it
     new_value = generate_value()
     credential["value"] = new_value
-    credential["hashed_value"] = sha256_hash(new_value)
+    credential["hashed_value"] = f"sha256:{sha256_hash(new_value)}"
 
     #Set the new expiry date
     credential["expires"] = (datetime.date.today() + datetime.timedelta(days=365)).isoformat()

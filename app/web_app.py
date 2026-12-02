@@ -15,13 +15,13 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 app.secret_key = os.getenv("FLASK_SECRET_KEY")
 app.config.update(
     #Apparently the "__Host-Session" makes it more secure as it requires a cookie to have these exact settings
-    SESSION_COOKIE_NAME = "__Host-Session",
-    #Sets the 'Secure' flag to True, this means the cookie will only be sent over HTTPS for "Man in the middle protection"
-    SESSION_COOKIE_SECURE=True,
+    #SESSION_COOKIE_NAME = "__Host-Session",
+    #Sets the 'Secure' flag to False, this means the cookie will only be sent over HTTPS for "Man in the middle protection"
+    SESSION_COOKIE_SECURE=False,
     #Sets the 'HttpOnly' flag to True, this means the cookie cannot be accessed by javascript for "Cross Site Scripting protection" 
-    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_HTTPONLY=False,
     #Sets the 'Same Site' flag to Strict this means the cookie will only work if sent from the local host for "Cross Site Request Forgery protection"
-    SESSION_COOKIE_SAMESITE='Strict',
+    SESSION_COOKIE_SAMESITE='lax',
     #Sets the maximum request size to prevent DDOS attacks (16kb max)
     MAX_CONTENT_LENGTH = 16 * 1024
 ) 

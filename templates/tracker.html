@@ -37,7 +37,7 @@
                 <tr>
                     <td class="cx-table__cell">{{ name }}</td>
                     <td class="cx-table__cell">{{ info.expires }}</td>
-                    <td class="cx-table__cell cx-table__cell--code">{{ info.hashed_value[:12] }}</td>
+                    <td class="cx-table__cell cx-table__cell--code">{{ info.hashed_value[:23] }}</td>
                     <td class="cx-table__cell cx-table__cell--actions">
                         <!-- Passes the credential name to the rotate route-->
                         <form action="/rotate/{{ name }}" method="POST" class="cx-inline-form">
@@ -74,7 +74,7 @@
             </table>
 
             <script>
-                setTimeout(function () { window.location.href = '/logout';}, 30000); 
+                setTimeout(function () { window.location.href = '/logout';}, 300000); 
             </script>
         </main>
     </div>
