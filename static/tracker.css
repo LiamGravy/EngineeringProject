@@ -1,0 +1,47 @@
+@import url("login.css");
+
+/* Credential tracker page */
+
+.cx-table {
+    width: 100%;
+    margin-bottom: 40px;
+    border-collapse: collapse;
+    border-spacing: 0;
+    font-size: 19px;
+    line-height: 1.32;
+}
+
+.cx-table__header,
+.cx-table__cell {
+    padding: 10px 20px 10px 0;
+    border-bottom: 1px solid #b1b4b6;
+    text-align: left;
+    vertical-align: top;
+}
+
+.cx-table__header {
+    font-weight: 700;
+}
+
+/* Hash values */
+.cx-table__cell--code {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 17px;
+}
+
+/* Rotate / Revoke buttons sit side by side */
+.cx-table__cell--actions {
+    white-space: nowrap;
+}
+
+.cx-inline-form {
+    display: inline-block;
+    margin: 0 8px 0 0;
+    vertical-align: top;
+}
+
+.cx-button--small {
+    margin: 0;
+    padding: 7px 12px 5px;
+    font-size: 16px;
+}

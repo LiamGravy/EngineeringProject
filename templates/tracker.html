@@ -4,68 +4,96 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Credential Rotation Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='tracker.css') }}">
 </head>
 <body>
-    <h1>Tracked Credentials</h1>
-    <p>Sorted soonest-expiring first.</p>
+    <header class="cx-header">
+        <div class="cx-width-container cx-header__container">
+            <a href="/" class="cx-header__logotype">
+                <span class="cx-header__logotype-text">COMPANY X</span>
+            </a>
+        </div>
+    </header>
 
-    <p>
-        <a href="/create">Create New Credential</a> |
-        <a href="/logout">Log out</a>
-    </p>
+    <div class="cx-width-container">
+        <div class="cx-phase-banner">
+            <span class="cx-tag">BETA</span>
+            <span class="cx-phase-banner__text">This is a new service – your feedback will help us to improve it.</span>
+        </div>
 
-    <table border="1" cellpadding="6">
-        <tr>
-            <th>Name</th>
-            <th>Expires</th>
-            <th>Value</th>
-            <th>Action</th>
-        </tr>
-        <!-- For loop to show the creds -->
-        {% for name, info in registry %}
-        <tr>
-            <td>{{ name }}</td>
-            <td>{{ info.expires }}</td>
-            <td>{{ info.hashed_value[:12] }}</td>
-            <td>
-                <!-- Passes the credential name to the rotate route-->
-                <form action="/rotate/{{ name }}" method="POST">
-                    <input type="submit" value="Rotate">
-                </form>
-                <form action="/revoke/{{ name }}" method="POST">
-                    <input type="submit" value="Revoke">
-                </form>
-            </td>
-        </tr>
-        {% endfor %}
-    </table>
+        <main class="cx-main-wrapper" id="main-content">
+            <h1 class="cx-heading-xl">Tracked Credentials</h1>
+            <p class="cx-body">Sorted soonest-expiring first.</p>
 
-    <h2>Revoked Credentials</h2>
-    <table border="1" cellpadding="6">
-        <tr>
-            <th>Name</th>
-            <th>Revoked At (UTC)</th>
-            <th>Revoked By</th>
-            <th>Last Hash</th>
-        </tr>
-        {% for name, info in revoked %}
-        <tr>
-            <td>{{ name }}</td>
-            <td>{{ info.history[-1].time }}</td>
-            <td>{{ info.history[-1].by }}</td>
-            <td>{{ info.hashed_value[:12] }}</td>
-        </tr>
-        {% else %}
-        <tr>
-            <td colspan="4">No revoked credentials.</td>
-        </tr>
-        {% endfor %}
-    </table>
+            <p class="cx-body">
+                <a class="cx-link" href="/create">Create New Credential</a> |
+                <a class="cx-link" href="/logout">Log out</a>
+            </p>
 
-    <script>
-        setTimeout(function () { window.location.href = '/logout';}, 30000); 
-    </script>
+            <table class="cx-table">
+                <tr>
+                    <th class="cx-table__header">Name</th>
+                    <th class="cx-table__header">Expires</th>
+                    <th class="cx-table__header">Value</th>
+                    <th class="cx-table__header">Action</th>
+                </tr>
+                <!-- For loop to show the creds -->
+                {% for name, info in registry %}
+                <tr>
+                    <td class="cx-table__cell">{{ name }}</td>
+                    <td class="cx-table__cell">{{ info.expires }}</td>
+                    <td class="cx-table__cell cx-table__cell--code">{{ info.hashed_value[:12] }}</td>
+                    <td class="cx-table__cell cx-table__cell--actions">
+                        <!-- Passes the credential name to the rotate route-->
+                        <form action="/rotate/{{ name }}" method="POST" class="cx-inline-form">
+                            <input type="submit" value="Rotate" class="cx-button cx-button--secondary cx-button--small">
+                        </form>
+                        <form action="/revoke/{{ name }}" method="POST" class="cx-inline-form">
+                            <input type="submit" value="Revoke" class="cx-button cx-button--warning cx-button--small">
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
 
+            <h2 class="cx-heading-l">Revoked Credentials</h2>
+            <table class="cx-table">
+                <tr>
+                    <th class="cx-table__header">Name</th>
+                    <th class="cx-table__header">Revoked At (UTC)</th>
+                    <th class="cx-table__header">Revoked By</th>
+                    <th class="cx-table__header">Last Hash</th>
+                </tr>
+                {% for name, info in revoked %}
+                <tr>
+                    <td class="cx-table__cell">{{ name }}</td>
+                    <td class="cx-table__cell">{{ info.history[-1].time }}</td>
+                    <td class="cx-table__cell">{{ info.history[-1].by }}</td>
+                    <td class="cx-table__cell cx-table__cell--code">{{ info.hashed_value[:12] }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td class="cx-table__cell" colspan="4">No revoked credentials.</td>
+                </tr>
+                {% endfor %}
+            </table>
 
+            <script>
+                setTimeout(function () { window.location.href = '/logout';}, 30000); 
+            </script>
+        </main>
+    </div>
+
+    <footer class="cx-footer">
+        <div class="cx-width-container">
+            <ul class="cx-footer__inline-list">
+                <li><a class="cx-footer__link" href="#">Help</a></li>
+                <li><a class="cx-footer__link" href="#">Privacy</a></li>
+                <li><a class="cx-footer__link" href="#">Cookies</a></li>
+                <li><a class="cx-footer__link" href="#">Accessibility statement</a></li>
+            </ul>
+            <p class="cx-footer__licence">© Company X</p>
+        </div>
+    </footer>
 </body>
 </html>

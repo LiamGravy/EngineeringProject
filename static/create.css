@@ -1,0 +1,9 @@
+@import url("login.css");
+
+/* Create credential page */
+
+/* The <br> tags between the label, input and button are replaced
+   by the spacing from .cx-form-group, so hide them. */
+.cx-form-group br {
+    display: none;
+}

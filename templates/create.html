@@ -2,23 +2,60 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Credential</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='create.css') }}">
 </head>
 <body>
-    <h2>Create New Credential</h2>
-    <p>Fill in the details to create a new credential.</p>
+    <header class="cx-header">
+        <div class="cx-width-container cx-header__container">
+            <a href="/" class="cx-header__logotype">
+                <span class="cx-header__logotype-text">COMPANY X</span>
+            </a>
+        </div>
+    </header>
 
-    <!-- Form to submit the new credential -->
-    <form method="POST">
-        <label for="name">Credential Name:</label><br>
-        <input type="text" id="name" name="name" required><br><br>
+    <div class="cx-width-container">
+        <div class="cx-phase-banner">
+            <span class="cx-tag">BETA</span>
+            <span class="cx-phase-banner__text">This is a new service – your feedback will help us to improve it.</span>
+        </div>
 
-        <label for="expires">Expiration Date:</label><br>
-        <input type="date" id="expires" name="expires" required><br><br>
+        <main class="cx-main-wrapper" id="main-content">
+            <div class="cx-grid-column-two-thirds">
+                <h2 class="cx-heading-xl">Create New Credential</h2>
+                <p class="cx-body">Fill in the details to create a new credential.</p>
 
-        <button type="submit">Create Credential</button>
-    </form>
+                <!-- Form to submit the new credential -->
+                <form method="POST">
+                    <div class="cx-form-group">
+                        <label class="cx-label" for="name">Credential Name:</label><br>
+                        <input class="cx-input cx-input--width-20" type="text" id="name" name="name" required><br><br>
+                    </div>
 
-    <p><a href="/tracker">Back to Credentials</a></p>
+                    <div class="cx-form-group">
+                        <label class="cx-label" for="expires">Expiration Date:</label><br>
+                        <input class="cx-input cx-input--width-10" type="date" id="expires" name="expires" required><br><br>
+                    </div>
+
+                    <button type="submit" class="cx-button">Create Credential</button>
+                </form>
+
+                <p class="cx-body"><a class="cx-link" href="/tracker">Back to Credentials</a></p>
+            </div>
+        </main>
+    </div>
+
+    <footer class="cx-footer">
+        <div class="cx-width-container">
+            <ul class="cx-footer__inline-list">
+                <li><a class="cx-footer__link" href="#">Help</a></li>
+                <li><a class="cx-footer__link" href="#">Privacy</a></li>
+                <li><a class="cx-footer__link" href="#">Cookies</a></li>
+                <li><a class="cx-footer__link" href="#">Accessibility statement</a></li>
+            </ul>
+            <p class="cx-footer__licence">© Company X</p>
+        </div>
+    </footer>
 </body>
 </html>

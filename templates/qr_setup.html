@@ -2,12 +2,45 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Authenticator Setup</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='qr_setup.css') }}">
 </head>
 <body>
-    <h1>Authenticator Setup</h1>
-    <p>Scan this QR code with Google Authenticator:</p>
-    <img src="{{ qr_image }}" alt="Authenticator QR code">
-    <p><a href="/2fa?method=authenticator">Enter Code</a></p>
+    <header class="cx-header">
+        <div class="cx-width-container cx-header__container">
+            <a href="/" class="cx-header__logotype">
+                <span class="cx-header__logotype-text">COMPANY X</span>
+            </a>
+        </div>
+    </header>
+
+    <div class="cx-width-container">
+        <div class="cx-phase-banner">
+            <span class="cx-tag">BETA</span>
+            <span class="cx-phase-banner__text">This is a new service – your feedback will help us to improve it.</span>
+        </div>
+
+        <main class="cx-main-wrapper" id="main-content">
+            <div class="cx-grid-column-two-thirds">
+                <h1 class="cx-heading-xl">Authenticator Setup</h1>
+                <p class="cx-body">Scan this QR code with Google Authenticator:</p>
+                <img src="{{ qr_image }}" alt="Authenticator QR code" class="cx-qr-code">
+                <p class="cx-body"><a class="cx-button" href="/2fa?method=authenticator">Enter Code</a></p>
+            </div>
+        </main>
+    </div>
+
+    <footer class="cx-footer">
+        <div class="cx-width-container">
+            <ul class="cx-footer__inline-list">
+                <li><a class="cx-footer__link" href="#">Help</a></li>
+                <li><a class="cx-footer__link" href="#">Privacy</a></li>
+                <li><a class="cx-footer__link" href="#">Cookies</a></li>
+                <li><a class="cx-footer__link" href="#">Accessibility statement</a></li>
+            </ul>
+            <p class="cx-footer__licence">© Company X</p>
+        </div>
+    </footer>
 </body>
 </html>

@@ -281,3 +281,105 @@ body {
     color: #505a5f;
     font-size: 16px;
 }
+
+/* ==========================================================
+   Shared components
+   Every other page's CSS file imports this file, so anything
+   used on more than one page lives here.
+   ========================================================== */
+
+/* Keeps the footer at the bottom of short pages */
+body > .cx-width-container {
+    flex: 1 0 auto;
+}
+
+/* Headings */
+.cx-heading-l {
+    margin: 0 0 20px 0;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.cx-heading-m {
+    margin: 0 0 15px 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+@media (max-width: 640px) {
+    .cx-heading-xl {
+        font-size: 32px;
+        margin-bottom: 20px;
+    }
+
+    .cx-heading-l {
+        font-size: 24px;
+    }
+}
+
+/* Body text */
+.cx-body {
+    margin: 0 0 20px 0;
+    font-size: 19px;
+    line-height: 1.32;
+}
+
+/* Links */
+.cx-link {
+    color: #1d70b8;
+    text-decoration: underline;
+    text-decoration-thickness: max(1px, 0.0625rem);
+    text-underline-offset: 0.1578em;
+}
+
+.cx-link:visited {
+    color: #4c2c92;
+}
+
+.cx-link:hover {
+    color: #003078;
+    text-decoration-thickness: max(3px, 0.1875rem, 0.12em);
+}
+
+.cx-link:focus {
+    outline: 3px solid transparent;
+    color: #0b0c0c;
+    background-color: #ffdd00;
+    box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c;
+    text-decoration: none;
+}
+
+/* Button variants (use alongside .cx-button) */
+a.cx-button {
+    text-decoration: none;
+}
+
+.cx-button--secondary {
+    color: #0b0c0c;
+    background-color: #f3f2f1;
+    box-shadow: 0 2px 0 #929191;
+}
+
+.cx-button--secondary:hover {
+    background-color: #dbdad9;
+}
+
+.cx-button--warning {
+    background-color: #d4351c;
+    box-shadow: 0 2px 0 #55150b;
+}
+
+.cx-button--warning:hover {
+    background-color: #aa2a16;
+}
+
+/* Extra input widths */
+.cx-input--width-10 {
+    max-width: 11.5em;
+}
+
+.cx-input--width-5 {
+    max-width: 6em;
+}

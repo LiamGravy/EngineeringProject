@@ -4,45 +4,83 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2FA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='2fa.css') }}">
 </head>
 <body>
-    <h1>Two-Factor Authentication</h1>
+    <header class="cx-header">
+        <div class="cx-width-container cx-header__container">
+            <a href="/" class="cx-header__logotype">
+                <span class="cx-header__logotype-text">COMPANY X</span>
+            </a>
+        </div>
+    </header>
 
-    {% if error %}
-        <p style="color: red;">{{ error }}</p>
-    {% endif %}
+    <div class="cx-width-container">
+        <div class="cx-phase-banner">
+            <span class="cx-tag">BETA</span>
+            <span class="cx-phase-banner__text">This is a new service – your feedback will help us to improve it.</span>
+        </div>
 
-    {% if method is none %}
-        <p>Choose how you want to verify:</p>
-        <form method="get" action="/2fa">
-            <input type="hidden" name="method" value="authenticator">
-            <button type="submit">Use authenticator app</button>
-        </form>
-        <form method="post" action="/2fa/send_email">
-            <button type="submit">Email me a code</button>
-        </form>
-    {% else %}
-        {% if method == 'authenticator' %}
-            <p>Please enter the 6-digit code from your authenticator app:</p>
-        {% elif send_failed %}
-            <p style="color: red;">A new code wasn't sent. Please wait a 60 seconds before trying again.</p>
-        {% elif sent %}
-            <p>A code has been emailed to you, it lasts 5 minutes:</p>
-        {% else %}
-            <p>Enter the code from your email:</p>
-        {% endif %}
+        <main class="cx-main-wrapper" id="main-content">
+            <div class="cx-grid-column-two-thirds">
+                <h1 class="cx-heading-xl">Two-Factor Authentication</h1>
 
-        <!-- The hidden field passes the method to python-->
-        <form method="post" action="/2fa">
-            <input type="hidden" name="method" value="{{ method }}">
-            <input type="text" name="otp_code" placeholder="123456" required>
-            <button type="submit">Verify</button>
-        </form>
+                {% if error %}
+                    <div class="cx-error-summary" role="alert" tabindex="-1">
+                        <h2 class="cx-error-summary__title">There is a problem</h2>
+                        <div class="cx-error-summary__body">
+                            <p class="cx-error-message">{{ error }}</p>
+                        </div>
+                    </div>
+                {% endif %}
 
-        <p><a href="/2fa">Choose a different method</a></p>
-    {% endif %}
+                {% if method is none %}
+                    <p class="cx-body">Choose how you want to verify:</p>
+                    <form method="get" action="/2fa" class="cx-form">
+                        <input type="hidden" name="method" value="authenticator">
+                        <button type="submit" class="cx-button">Use authenticator app</button>
+                    </form>
+                    <form method="post" action="/2fa/send_email" class="cx-form">
+                        <button type="submit" class="cx-button cx-button--secondary">Email me a code</button>
+                    </form>
+                {% else %}
+                    {% if method == 'authenticator' %}
+                        <p class="cx-body">Please enter the 6-digit code from your authenticator app:</p>
+                    {% elif send_failed %}
+                        <p class="cx-error-message">A new code wasn't sent. Please wait a 60 seconds before trying again.</p>
+                    {% elif sent %}
+                        <p class="cx-body">A code has been emailed to you, it lasts 5 minutes:</p>
+                    {% else %}
+                        <p class="cx-body">Enter the code from your email:</p>
+                    {% endif %}
 
-    <p><a href="/logout">Cancel</a></p>
-</div>
+                    <!-- The hidden field passes the method to python-->
+                    <form method="post" action="/2fa" class="cx-form">
+                        <div class="cx-form-group">
+                            <input type="hidden" name="method" value="{{ method }}">
+                            <input type="text" name="otp_code" placeholder="123456" required class="cx-input cx-input--width-5">
+                        </div>
+                        <button type="submit" class="cx-button">Verify</button>
+                    </form>
+
+                    <p class="cx-body"><a class="cx-link" href="/2fa">Choose a different method</a></p>
+                {% endif %}
+
+                <p class="cx-body"><a class="cx-link" href="/logout">Cancel</a></p>
+            </div>
+        </main>
+    </div>
+
+    <footer class="cx-footer">
+        <div class="cx-width-container">
+            <ul class="cx-footer__inline-list">
+                <li><a class="cx-footer__link" href="#">Help</a></li>
+                <li><a class="cx-footer__link" href="#">Privacy</a></li>
+                <li><a class="cx-footer__link" href="#">Cookies</a></li>
+                <li><a class="cx-footer__link" href="#">Accessibility statement</a></li>
+            </ul>
+            <p class="cx-footer__licence">© Company X</p>
+        </div>
+    </footer>
 </body>
 </html>

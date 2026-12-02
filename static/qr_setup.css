@@ -1,0 +1,13 @@
+@import url("login.css");
+
+/* Authenticator setup page */
+
+.cx-qr-code {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 0 25px 0;
+    padding: 10px;
+    background-color: #ffffff;
+    border: 1px solid #b1b4b6;
+}
