@@ -1,7 +1,7 @@
 FROM couchdb:3
 
-
-
+USER root
+RUN apt-get update && apt-get upgrade -y
 
 #Turns on HTTPS for CouchDB using the certificate 
 

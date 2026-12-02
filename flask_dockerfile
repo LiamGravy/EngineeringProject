@@ -1,4 +1,6 @@
-FROM python
+FROM python:3.13-slim
+
+RUN apt-get update && apt-get upgrade -y
 
 #Making a group and user so FLASK isn't running as root.
 RUN groupadd -g 1001 flaskgroup && \
