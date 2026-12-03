@@ -7,19 +7,19 @@ With the requirements:
 
 # Requirements
 
-**1.** Credential (API and Certificate) rotation, generation and lifecycle tracking must comply with the **Application Security and Development STIG** and the **Web Server STIG**
+1. Credential (API and Certificate) rotation, generation and lifecycle tracking must comply with the **Application Security and Development STIG** and the **Web Server STIG**
 ---
-**2.** Logging must comply with the **Application Security and Development STIG**
+2. Logging must comply with the **Application Security and Development STIG**
 ---
-**3.** TLS must use a **NIST SP 800-52** recommended cipher suite, and the application must only be reached over **HTTPS**
+3. TLS must use a **NIST SP 800-52** recommended cipher suite, and the application must only be reached over **HTTPS**
 ---
-**4.** A Security assessment must be carried out on **both** the original and final implementation of the app
+4. A Security assessment must be carried out on **both** the original and final implementation of the app
 ---
-**5.** The application must be checked against **all** other relevant STIG or SRG's
+5. The application must be checked against **all** other relevant STIG or SRG's
 ---
-**6.** Where it is not possible to be compliant, **justify** why and suggest a **timeline** for when it can be fixed
+6. Where it is not possible to be compliant, **justify** why and suggest a **timeline** for when it can be fixed
 ---
-**7.** We must use the **NGINX Ingress Controller** but we may change anything else
+7. We must use the **NGINX Ingress Controller** but we may change anything else
 
 ### The Inital Application
 
