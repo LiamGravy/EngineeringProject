@@ -16,3 +16,5 @@ RUN printf '%s\n' "[ssl]" \
 RUN printf '%s\n' "[chttpd_auth]" \
     "hash_algorithms = sha256" \
     > /opt/couchdb/etc/local.d/10-auth.ini
+
+

@@ -18,7 +18,7 @@ ps:
 clean:
 	docker compose down 
 
-#Makes the CA, Flask and CouchDB certificates using a temporary Alpine container
+#Makes the CA, Flask and CouchDB certificates using a temporary container
 #Running it again makes a brand new CA and replaces the old files
 certs:
 	docker run --rm -v "$(CURDIR)/certs:/certs" -v "$(CURDIR)/make-certs.sh:/make-certs.sh:ro" alpine sh -c "apk add --no-cache openssl && tr -d '\r' < /make-certs.sh | sh"

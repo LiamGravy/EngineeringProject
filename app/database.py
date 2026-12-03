@@ -226,8 +226,6 @@ def is_account_locked(username):
             save_user(user_doc)
             return True
         elif time.time() < locked_time:
-            user_doc['locked_time'] = time.time() + 900
-            save_user(user_doc)
             return True
         else:
             user_doc['failed_attempts'] = 0
