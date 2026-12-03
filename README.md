@@ -50,19 +50,26 @@ Once the orignal application ran it loaded the following web page
 
 <img width="416" height="243" alt="image" src="https://github.com/user-attachments/assets/1ad99187-f5ce-4b5e-95d5-8b6ad20e41d8" />
 
-After getting the initial flask container to run, we tested it against the vulnerability scanner 'grype'
-
 ### Missing and broken functionality
 With the original app running it was filled with missing or broken functions they are listed below
 
 1. **The rotate button doesnt work**: When clicked the webpage retured an error `403 admin access required` and with no option to login as admin we could never rotate a credential
-2. **No revoke**:  A revoke.html exists but there is not route to get to it as it is commented out with a `#TODO`
+2. **No revoke**:  A revoke.html exists but there is not a route to get to it, as it is commented out with a `#TODO`
 3. **No create**: There is no way to create a new credential but it is a requirement
 4. **Broken Rotate**: Even if a credential could be rotated the `expires` time is hardcoded to "1/1/2027" when it should be based dynamically from the current time
 5. **The credentials are hardcoded**: The credentials are hardcoded in `flask_app.py` within the `REGISTRY` dictionary, they should be stored so credentials remain even after a reboot
 
 ### Testing for security issues
-We ran some vulnerability scanners on the original code and also asked the ai agent claude to create a STIG compliance report
+We ran some vulnerability scanners on the original code and also asked the ai agent claude to create a STIG compliance report.
+
+After getting the initial flask container to run, we tested it with the vulnerability scanner 'grype'. It returned 708 critical errors. 
+
+
+We then added the line
+```
+RUN apt-get update && apt-get upgrade -y
+```
+This allowed flask to update and upgrade existing packages. It resolved X amount 
 
 ### The Final Application
 
