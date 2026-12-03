@@ -51,8 +51,8 @@ Once the orignal application ran it loaded the following web page
 ##### Missing and broken functionality
 With the original app running it was filled with missing or broken functions they are listed below
 
-1. **The rotate button doesnt work** | When clicked the webpage retured an error `403 admin access required` and with no option to login as admin we could never rotate a credential
-2. **No revoke** | A revoke.html exists but there is not route to get to it as it is commented out with a `#TODO`
+1. **The rotate button doesnt work**: When clicked the webpage retured an error `403 admin access required` and with no option to login as admin we could never rotate a credential
+2. **No revoke**:  A revoke.html exists but there is not route to get to it as it is commented out with a `#TODO`
 
 
 ### The Final Application
