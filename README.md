@@ -61,8 +61,8 @@ With the original app running it was filled with missing or broken functions the
 
 ### Testing for security issues
 In order to test compare our work with the original piece of code we received, we did before and after tests using specific vulnerabilities scanners. First we used Grype, and then we used Docker Scout. When the programme was complete we then asked the AI agent Claude to inspect our code and create a STIG compliance report. 
-####Grype and Docker Containers
-#####Flask
+#### Grype and Docker Containers
+##### Flask
 After getting the initial flask container to run, we tested it with the vulnerability scanner 'grype'. It returned 708 critical errors. 
 
 <img width="789" height="60" alt="image" src="https://github.com/user-attachments/assets/207ccb61-a989-4794-9049-182895b4f15b" />
@@ -75,8 +75,9 @@ This allowed flask to update and upgrade existing packages. This resolved every 
 
 <img width="789" height="60" alt="image" src="https://github.com/user-attachments/assets/0f603f33-970c-4a9a-b0a1-694ea8c55c68" />
 
-#####NGINX
+##### NGINX
 After we got NGINX to run, we started off by doing a Grype scan on the container. It returned 16 critical vulnerabilities. Including two vulnerabilities marked KEV (Known Exploited Vulnerabilities).
+
 <img width="797" height="110" alt="image" src="https://github.com/user-attachments/assets/9e9e18d5-959f-469e-abc5-f58264bd4bae" />
 
 We then added the line below into the NGINX Dockerfile
@@ -85,10 +86,14 @@ RUN apk upgrade --no-cache
 ```
 
 This allowed NGINX to upgrade all installed Alpine Linux OS packages We did --no-cache to help keep the docker image smaller. Doing this, resolved every single critical vulnerability that grype originally able to find. The remaining 4
+
 <img width="568" height="50" alt="image" src="https://github.com/user-attachments/assets/69946e04-7f1d-4e5a-bdcb-61a58784bc60" />
 
 
-#####CouchDB
+##### CouchDB
+After we got NGINX and Flask to work together we needed a database to store the credentials and keys. So, we used CouchDB. When initially scanning the container grype returned 16 critical vulnerabilities.
+
+<img width="715" height="63" alt="image" src="https://github.com/user-attachments/assets/e40c7960-7c12-46ad-aecc-881518761fa5" />
 
 
 ### The Final Application
