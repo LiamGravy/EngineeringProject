@@ -70,7 +70,9 @@ We then added the line into the flask_dockerfile
 ```
 RUN apt-get update && apt-get upgrade -y
 ```
-This allowed flask to update and upgrade existing packages. It resolved X amount 
+This allowed flask to update and upgrade existing packages. This resolved every single critical vulnerability that grype was able to find
+<img width="789" height="60" alt="image" src="https://github.com/user-attachments/assets/0f603f33-970c-4a9a-b0a1-694ea8c55c68" />
+
 
 ### The Final Application
 
