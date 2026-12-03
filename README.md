@@ -95,6 +95,12 @@ After we got NGINX and Flask to work together we needed a database to store the 
 
 <img width="715" height="63" alt="image" src="https://github.com/user-attachments/assets/e40c7960-7c12-46ad-aecc-881518761fa5" />
 
+We then added the line below into the CouchDB Dockerfile. We ran as root to perform a system update and upgrade. It was only root whilst building the container. Whilst the container was running it was running as a standard user. Whilst this did not fix the critical vulnerabilities 
+```
+USER root
+RUN apt-get update && apt-get upgrade -y
+```
+
 
 ### The Final Application
 
