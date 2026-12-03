@@ -95,6 +95,9 @@ sudo docker compose build --pull
 ```
 We were able to reduce the total vulnerabilities to 3, as it pulled a newer version of NGINX.
 
+<img width="604" height="57" alt="image" src="https://github.com/user-attachments/assets/44c0c8fc-36b9-4593-8716-2fb2958f02b2" />
+
+
 ##### CouchDB
 After we got NGINX and Flask to work together we needed a database to store the credentials and keys. So, we used CouchDB. When initially scanning the container grype returned 16 critical vulnerabilities.
 
