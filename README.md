@@ -53,6 +53,9 @@ With the original app running it was filled with missing or broken functions the
 
 1. **The rotate button doesnt work**: When clicked the webpage retured an error `403 admin access required` and with no option to login as admin we could never rotate a credential
 2. **No revoke**:  A revoke.html exists but there is not route to get to it as it is commented out with a `#TODO`
+3. **No create**: There is no way to create a new credential but it is a requirement
+4. **Broken Rotate**: Even if a credential could be rotated the `expires` time is hardcoded to "1/1/2027" when it should be based dynamically from the current time
+5. **The credentials are hardcoded**: The credentials are hardcoded in `flask_app.py` within the `REGISTRY` dictionary, they should be stored so credentials remain even after a reboot
 
 
 ### The Final Application
