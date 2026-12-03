@@ -30,10 +30,6 @@ app.config.update(
 def index():
     return redirect(url_for('login_page'))
 
-@app.route('/help')
-def help_page():
-    return render_template('help.html')
-
 #When the users presses the submit button on the login page it routes here
 @app.route('/login', methods = ['POST', 'GET'])
 # Get User and Pass -> Check if account locked  -> Check if user exists -> Check if password correct -> if correct move to 2fa -> if not add to wrong attempts -> if attemps is 3 lock account and redirect to login page with error. 
