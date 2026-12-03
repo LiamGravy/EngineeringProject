@@ -112,13 +112,92 @@ Whilst this did not fix the critical vulnerabilities it is still good to have to
 <img width="1138" height="270" alt="image" src="https://github.com/user-attachments/assets/726517aa-c5c4-4bc9-9662-e5a7e77af9ad" />
 
 #### Docker inspect + jq
-We then decided to test our application using docker inspect + jq (JSON Query). This is going to allow us to interrogate low-level image metadata, environment variables, entrypoints and root filesystem layers.
+We then decided to test our application using docker inspect + jq (JSON Query). This is going to allow us to interrogate low-level image metadata, environment variables, entrypoints and root filesystem layers. Because docker inspect dumps it as a JSON document, we are using jq to to filter through the metadata.
 ##### Flask
+Using this on the original Flask container shows us that
+1. The User is null. When no user is defined in docker it defaults to root.
+2. It is also running an outdated Python Version 3.8.20, which reached end-of-life in October 2024.
+3. It is running with debug mode on. This can leak stack traces and source code.
+```
+{
+  "User": null,
+  "Env": [
+    "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "LANG=C.UTF-8",
+    "GPG_KEY=E3FF2839C048B25C084DEBE9B26995E310250568",
+    "PYTHON_VERSION=3.8.20"
+  ],
+  "Entrypoint": null,
+  "Cmd": [
+    "python",
+    "app.py",
+    "Debug=On"
+  ],
+  "ExposedPorts": {
+    "5000/tcp": {}
+  }
+}
+```
 
 ##### NGINX
+Using this on the original NGINX container shows us that
+1. NGINX is running as root. Null in docker, means it defaults to root.
+2. There is no TLS setup, it instead just has an exposed http port.
+```
+{
+  "User": null,
+  "Env": [
+    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "NGINX_VERSION=1.31.10",
+    "PKG_RELEASE=1",
+    "DYNPKG_RELEASE=1",
+    "NJS_VERSION=1.0.2",
+    "NJS_RELEASE=1",
+    "ACME_VERSION=0.4.2"
+  ],
+  "Entrypoint": [
+    "/docker-entrypoint.sh"
+  ],
+  "Cmd": [
+    "nginx",
+    "-g",
+    "daemon off;"
+  ],
+  "ExposedPorts": {
+    "80/tcp": {}
+  }
+}
 
+```
 ##### CouchDB
+Using this on the original CouchDB container shows us that
+1. CouchDB is running as a root user.
+There are also 3 exposed ports found. Whilst not inherently dangerous if CouchDB happened to be misconfigured then they could published to the host.
+We ran docker ps and found that none of the ports were exposed to the host.
+```
+{
+  "User": null,
+  "Env": [
+    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "GPG_COUCH_KEY=390EF70BB1EA12B2773962950EE62FB37A00258D",
+    "COUCHDB_VERSION=3.5.3"
+  ],
+  "Entrypoint": [
+    "tini",
+    "--",
+    "/docker-entrypoint.sh"
+  ],
+  "Cmd": [
+    "/opt/couchdb/bin/couchdb"
+  ],
+  "ExposedPorts": {
+    "4369/tcp": {},
+    "5984/tcp": {},
+    "9100/tcp": {}
+  }
+}
 
+```
 
 ### The Final Application
 
