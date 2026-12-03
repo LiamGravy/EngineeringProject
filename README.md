@@ -64,8 +64,9 @@ We ran some vulnerability scanners on the original code and also asked the ai ag
 
 After getting the initial flask container to run, we tested it with the vulnerability scanner 'grype'. It returned 708 critical errors. 
 
+<img width="789" height="60" alt="image" src="https://github.com/user-attachments/assets/207ccb61-a989-4794-9049-182895b4f15b" />
 
-We then added the line
+We then added the line into the flask_dockerfile
 ```
 RUN apt-get update && apt-get upgrade -y
 ```
