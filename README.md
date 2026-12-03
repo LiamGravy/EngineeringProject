@@ -114,7 +114,7 @@ Whilst this did not fix the critical vulnerabilities it is still good to have to
 #### Docker inspect + jq
 We then decided to test our application using docker inspect + jq (JSON Query). This is going to allow us to interrogate low-level image metadata, environment variables, entrypoints and root filesystem layers. Because docker inspect dumps it as a JSON document, we are using jq to to filter through the metadata.
 ##### Flask
-Using this on the original Flask container shows us that
+Using docker inspect on the original Flask container shows us that
 1. The User is null. When no user is defined in docker it defaults to root.
 2. It is also running an outdated Python Version 3.8.20, which reached end-of-life in October 2024.
 3. It is running with debug mode on. This can leak stack traces and source code.
@@ -178,9 +178,8 @@ After Making changes to our programme, we tested the finished application and th
 
 
 ##### NGINX
-Using this on the original NGINX container shows us that
+Using docker inspect on the original NGINX container shows us that
 1. NGINX is running as root. Null in docker, means it defaults to root.
-2. There is no TLS setup, it instead just has an exposed http port.
 ```
 {
   "User": null,
@@ -208,7 +207,7 @@ Using this on the original NGINX container shows us that
 
 ```
 
-After making changes to out programme, we tested the finished application and the result was this
+After making changes to our programme, we tested the finished application and the result was this
 1. Dedicated nginx user, removed root access.
 ```
 {
@@ -267,6 +266,31 @@ We ran docker ps and found that none of the ports were exposed to the host.
 
 ```
 After making changes to out programme, we tested the finished application and the result was this
+1. Not running as root, has a dedicated CouchDB user.
+```
+{
+  "User": "couchdb",
+  "Env": [
+    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "GPG_COUCH_KEY=390EF70BB1EA12B2773962950EE62FB37A00258D",
+    "COUCHDB_VERSION=3.5.3"
+  ],
+  "Entrypoint": [
+    "tini",
+    "--",
+    "/docker-entrypoint.sh"
+  ],
+  "Cmd": [
+    "/opt/couchdb/bin/couchdb"
+  ],
+  "ExposedPorts": {
+    "4369/tcp": {},
+    "5984/tcp": {},
+    "9100/tcp": {}
+  }
+}
+
+```
 
 
 ### The Final Application
