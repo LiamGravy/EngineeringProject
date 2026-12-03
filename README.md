@@ -57,6 +57,8 @@ With the original app running it was filled with missing or broken functions the
 4. **Broken Rotate**: Even if a credential could be rotated the `expires` time is hardcoded to "1/1/2027" when it should be based dynamically from the current time
 5. **The credentials are hardcoded**: The credentials are hardcoded in `flask_app.py` within the `REGISTRY` dictionary, they should be stored so credentials remain even after a reboot
 
+### Testing for security issues
+We ran some vulnerability scanners on the original code and also asked the ai agent claude to create a STIG compliance report
 
 ### The Final Application
 
