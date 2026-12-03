@@ -2,7 +2,7 @@
 
 ### The Assignment Brief
 
-We were tasked to work as cyber security engineers for Company X to build on an existing browser based internal tool to track and rotate API keys and TLS certifcates before they expire. 
+We were tasked to work as cyber security engineers for Company X to build on an existing browser based internal tool to track and rotate API keys and TLS certificates before they expire. 
 With the requirements:
 
 # Requirements
@@ -21,7 +21,7 @@ With the requirements:
 ---
 7. We must use the **NGINX Ingress Controller** but we may change anything else
 
-### The Inital Application
+### The Initial Application
 
 #### Structure
 ```
@@ -50,6 +50,7 @@ Once the orignal application ran it loaded the following web page
 
 <img width="416" height="243" alt="image" src="https://github.com/user-attachments/assets/1ad99187-f5ce-4b5e-95d5-8b6ad20e41d8" />
 
+After getting the initial flask container to run, we tested it against the vulnerability scanner 'grype'
 
 ### Missing and broken functionality
 With the original app running it was filled with missing or broken functions they are listed below
