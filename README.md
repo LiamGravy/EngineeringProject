@@ -85,21 +85,28 @@ We then added the line below into the NGINX Dockerfile
 RUN apk upgrade --no-cache
 ```
 
-This allowed NGINX to upgrade all installed Alpine Linux OS packages We did --no-cache to help keep the docker image smaller. Doing this, resolved every single critical vulnerability that grype originally able to find. The remaining 4
+This allowed NGINX to upgrade all installed Alpine Linux OS packages We did --no-cache to help keep the docker image smaller. Doing this, resolved every single critical vulnerability that grype originally able to find. The remaining 4 vulnerabilities, are only of medium severity and showed no way to fix them.
 
 <img width="568" height="50" alt="image" src="https://github.com/user-attachments/assets/69946e04-7f1d-4e5a-bdcb-61a58784bc60" />
 
+After running
+```
+sudo docker compose build --pull
+```
+We were able to reduce the total vulnerabilities to 3, as it pulled a newer version of NGINX.
 
 ##### CouchDB
 After we got NGINX and Flask to work together we needed a database to store the credentials and keys. So, we used CouchDB. When initially scanning the container grype returned 16 critical vulnerabilities.
 
 <img width="715" height="63" alt="image" src="https://github.com/user-attachments/assets/e40c7960-7c12-46ad-aecc-881518761fa5" />
 
-We then added the line below into the CouchDB Dockerfile. We ran as root to perform a system update and upgrade. It was only root whilst building the container. Whilst the container was running it was running as a standard user. Whilst this did not fix the critical vulnerabilities 
+We then added the line below into the CouchDB Dockerfile. We ran as root to perform a system update and upgrade. It was only root whilst building the container. Whilst the container was running it was running as a standard user
 ```
 USER root
 RUN apt-get update && apt-get upgrade -y
 ```
+Whilst this did not fix the critical vulnerabilities it is still good to have to help keep the system up-to-date. The critical vulnerabilities below are all unable to be fixed as the package maintainers have decided not to backport fixes to this release, so doing standard OS package updates and upgrades won't resolve them.
+<img width="1138" height="270" alt="image" src="https://github.com/user-attachments/assets/726517aa-c5c4-4bc9-9662-e5a7e77af9ad" />
 
 
 ### The Final Application
