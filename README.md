@@ -47,6 +47,7 @@ Original/
 
 ### Running the Original
 Once the orignal application ran it loaded the following web page
+
 <img width="416" height="243" alt="image" src="https://github.com/user-attachments/assets/1ad99187-f5ce-4b5e-95d5-8b6ad20e41d8" />
 
 
