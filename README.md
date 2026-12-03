@@ -139,6 +139,44 @@ Using this on the original Flask container shows us that
 }
 ```
 
+After Making changes to our programme, we tested the finished application and the result was this.
+1. We created a dedicated user for flask and removed root privileges
+2. Using a more up to date version of Python, this versions end of life is October 2029
+3. Instead of running python app.py directly, the up-to-date application runs it through Gunicorn.
+```
+{
+  "User": "flaskuser",
+  "Env": [
+    "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "LANG=C.UTF-8",
+    "GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305",
+    "PYTHON_VERSION=3.13.18",
+    "PYTHON_SHA256=abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68"
+  ],
+  "Entrypoint": null,
+  "Cmd": [
+    "gunicorn",
+    "--bind",
+    "0.0.0.0:5000",
+    "--workers",
+    "1",
+    "--threads",
+    "4",
+    "--certfile",
+    "/certs/flask.crt",
+    "--keyfile",
+    "/certs/flask.key",
+    "--ciphers",
+    "ECDHE-RSA-AES256-GCM-SHA384",
+    "web_app:app"
+  ],
+  "ExposedPorts": {
+    "5000/tcp": {}
+  }
+}
+```
+
+
 ##### NGINX
 Using this on the original NGINX container shows us that
 1. NGINX is running as root. Null in docker, means it defaults to root.
@@ -169,6 +207,36 @@ Using this on the original NGINX container shows us that
 }
 
 ```
+
+After making changes to out programme, we tested the finished application and the result was this
+1. Dedicated nginx user, removed root access.
+```
+{
+  "User": "nginx",
+  "Env": [
+    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "NGINX_VERSION=1.31.10",
+    "PKG_RELEASE=1",
+    "DYNPKG_RELEASE=1",
+    "NJS_VERSION=1.0.2",
+    "NJS_RELEASE=1",
+    "ACME_VERSION=0.4.2"
+  ],
+  "Entrypoint": [
+    "/docker-entrypoint.sh"
+  ],
+  "Cmd": [
+    "nginx",
+    "-g",
+    "daemon off;"
+  ],
+  "ExposedPorts": {
+    "80/tcp": {}
+  }
+}
+
+```
+
 ##### CouchDB
 Using this on the original CouchDB container shows us that
 1. CouchDB is running as a root user.
@@ -198,6 +266,8 @@ We ran docker ps and found that none of the ports were exposed to the host.
 }
 
 ```
+After making changes to out programme, we tested the finished application and the result was this
+
 
 ### The Final Application
 
