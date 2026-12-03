@@ -7,3 +7,33 @@
 .cx-form-group br {
     display: none;
 }
+
+/* Error Summary Box (matches login page) */
+.cx-error-summary {
+    border: 5px solid #d4351c;
+    padding: 20px;
+    margin-bottom: 30px;
+}
+
+.cx-error-summary__title {
+    margin: 0 0 12px 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.cx-error-message {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    color: #d4351c;
+}
+
+.cx-form-group--error {
+    padding-left: 15px;
+    border-left: 5px solid #d4351c;
+}
+
+.cx-input--error {
+    border-color: #d4351c;
+}

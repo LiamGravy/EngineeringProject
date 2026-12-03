@@ -15,13 +15,13 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 app.secret_key = os.getenv("FLASK_SECRET_KEY")
 app.config.update(
     #Apparently the "__Host-Session" makes it more secure as it requires a cookie to have these exact settings
-    #SESSION_COOKIE_NAME = "__Host-Session",
-    #Sets the 'Secure' flag to False, this means the cookie will only be sent over HTTPS for "Man in the middle protection"
-    SESSION_COOKIE_SECURE=False,
+    SESSION_COOKIE_NAME = "__Host-Session",
+    #Sets the 'Secure' flag to True, this means the cookie will only be sent over HTTPS for "Man in the middle protection"
+    SESSION_COOKIE_SECURE=True,
     #Sets the 'HttpOnly' flag to True, this means the cookie cannot be accessed by javascript for "Cross Site Scripting protection" 
-    SESSION_COOKIE_HTTPONLY=False,
+    SESSION_COOKIE_HTTPONLY=True,
     #Sets the 'Same Site' flag to Strict this means the cookie will only work if sent from the local host for "Cross Site Request Forgery protection"
-    SESSION_COOKIE_SAMESITE='lax',
+    SESSION_COOKIE_SAMESITE='Strict',
     #Sets the maximum request size to prevent DDOS attacks (16kb max)
     MAX_CONTENT_LENGTH = 16 * 1024
 ) 
@@ -196,34 +196,43 @@ def create_credential():
         return redirect(url_for('login_page'))
 
     if request.method == 'POST':
-        name = request.form['name']
-        expires = request.form['expires']
+        #Uses .get so a missing field is rejected with an error message instead of Flask's generic "Bad Request" page
+        name = request.form.get('name', '').strip()
+        expires = request.form.get('expires', '').strip()
+
+        #Re-renders the form with an error so the user can fix it and try again
+        def reject(log_message, error):
+            logs.logging.warning(log_message)
+            return render_template('create.html', username=session['admin'], error=error, name=name[:64], expires=expires[:10]), 400
+
+        #Checks all required fields were sent
+        if not name or not expires:
+            return reject(f"User {session['admin']!r} submitted create credential form with missing fields",
+                          "Please enter both a credential name and an expiration date.")
 
         #Checks if the name is valid
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", name):
-            logs.logging.warning(f"Attempted to create credential {name[:64]!r} with invalid name format")
-            return "Invalid credential name. Must be 1-64 characters long and can only contain letters, numbers, dots, underscores, and hyphens.", 400        
+            return reject(f"Attempted to create credential {name[:64]!r} with invalid name format",
+                          "Invalid credential name. Must be 1-64 characters long and can only contain letters, numbers, dots, underscores, and hyphens.")
 
         #Checks the date is in the right format and turns it into a date object
         try:
             expires_date = datetime.datetime.strptime(expires, '%Y-%m-%d').date()
         except ValueError:
-            logs.logging.warning(f"Attempted to create credential {name[:64]!r} with invalid expiration date format {expires[:64]!r}")
-            return "Invalid date format. Please use YYYY-MM-DD.", 400
+            return reject(f"Attempted to create credential {name[:64]!r} with invalid expiration date format {expires[:64]!r}",
+                          "Invalid date format. Please use YYYY-MM-DD.")
 
         #Checks the date is in the future
         if expires_date <= datetime.date.today():
-            logs.logging.warning(f"Attempted to create credential {name[:64]!r} with past expiration date {expires_date}") 
-            return "Expiration date must be in the future.", 400
+            return reject(f"Attempted to create credential {name[:64]!r} with past expiration date {expires_date}",
+                          "Expiration date must be in the future.")
         elif expires_date > datetime.date.today() + datetime.timedelta(days=365):
-            logs.logging.warning(f"Attempted to create credential {name[:64]!r} with expiration date {expires_date} more than 1 year in the future")
-            return "Expiration date cannot be more than 1 year in the future.", 400
-        
+            return reject(f"Attempted to create credential {name[:64]!r} with expiration date {expires_date} more than 1 year in the future",
+                          "Expiration date cannot be more than 1 year in the future.")
 
-
-        #Fails if the name is already taken
+        #Fails if the name is already taken (credential_registry logs this one itself)
         if not credential_registry.create_credential(name, expires_date, session['admin']):
-            return "Credential name already exists.", 400
+            return render_template('create.html', username=session['admin'], error="Credential name already exists.", name=name, expires=expires), 400
         return redirect(url_for('tracker_page'))
 
     return render_template('create.html', username=session['admin'])
@@ -231,6 +240,7 @@ def create_credential():
 
 @app.route('/logout')
 def logout():
+    #Logs the user out of the session, stores the session id and clears it to prevent hijacking
     if 'admin' in session:
         database.store_session_id(session['admin'], None)
         

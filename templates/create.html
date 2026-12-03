@@ -21,16 +21,26 @@
                 <h2 class="cx-heading-xl">Create New Credential</h2>
                 <p class="cx-body">Fill in the details to create a new credential.</p>
 
+                <!-- Prints an error message onto the webpage if the request is rejected -->
+                {% if error %}
+                    <div class="cx-error-summary" role="alert" tabindex="-1">
+                        <h2 class="cx-error-summary__title">There is a problem with this request</h2>
+                        <div class="cx-error-summary__body">
+                            <p class="cx-error-message">{{ error }}</p>
+                        </div>
+                    </div>
+                {% endif %}
+
                 <!-- Form to submit the new credential -->
                 <form method="POST">
-                    <div class="cx-form-group">
+                    <div class="cx-form-group {% if error %}cx-form-group--error{% endif %}">
                         <label class="cx-label" for="name">Credential Name:</label><br>
-                        <input class="cx-input cx-input--width-20" type="text" id="name" name="name" required><br><br>
+                        <input class="cx-input cx-input--width-20 {% if error %}cx-input--error{% endif %}" type="text" id="name" name="name" value="{{ name or '' }}" maxlength="64" required><br><br>
                     </div>
 
-                    <div class="cx-form-group">
+                    <div class="cx-form-group {% if error %}cx-form-group--error{% endif %}">
                         <label class="cx-label" for="expires">Expiration Date:</label><br>
-                        <input class="cx-input cx-input--width-10" type="date" id="expires" name="expires" required><br><br>
+                        <input class="cx-input cx-input--width-10 {% if error %}cx-input--error{% endif %}" type="date" id="expires" name="expires" value="{{ expires or '' }}" required><br><br>
                     </div>
 
                     <button type="submit" class="cx-button">Create Credential</button>
