@@ -111,6 +111,14 @@ RUN apt-get update && apt-get upgrade -y
 Whilst this did not fix the critical vulnerabilities it is still good to have to help keep the system up-to-date. The critical vulnerabilities below are all unable to be fixed as the package maintainers have decided not to backport fixes to this release, so doing standard OS package updates and upgrades won't resolve them.
 <img width="1138" height="270" alt="image" src="https://github.com/user-attachments/assets/726517aa-c5c4-4bc9-9662-e5a7e77af9ad" />
 
+#### Docker inspect + jq
+We then decided to test our application using docker inspect + jq (JSON Query). This is going to allow us to interrogate low-level image metadata, environment variables, entrypoints and root filesystem layers.
+##### Flask
+
+##### NGINX
+
+##### CouchDB
+
 
 ### The Final Application
 
