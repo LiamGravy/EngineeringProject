@@ -60,8 +60,9 @@ With the original app running it was filled with missing or broken functions the
 5. **The credentials are hardcoded**: The credentials are hardcoded in `flask_app.py` within the `REGISTRY` dictionary, they should be stored so credentials remain even after a reboot
 
 ### Testing for security issues
-We ran some vulnerability scanners on the original code and also asked the AI agent Claude to create a STIG compliance report.
-
+In order to test compare our work with the original piece of code we received, we did before and after tests using specific vulnerabilities scanners. First we used Grype, and then we used Docker Scout. When the programme was complete we then asked the AI agent Claude to inspect our code and create a STIG compliance report. 
+####Grype and Docker Containers
+#####Flask
 After getting the initial flask container to run, we tested it with the vulnerability scanner 'grype'. It returned 708 critical errors. 
 
 <img width="789" height="60" alt="image" src="https://github.com/user-attachments/assets/207ccb61-a989-4794-9049-182895b4f15b" />
@@ -73,6 +74,21 @@ RUN apt-get update && apt-get upgrade -y
 This allowed flask to update and upgrade existing packages. This resolved every single critical vulnerability that grype was able to find. The remaining vulnerabilities were either marked as (won't fix) meaning the package maintainers have decided not to backport fixes to this release, so doing standard OS package updates and upgrades won't resolve them. Or, after performing a risk analysis on the remaining vulnerabilities, they did not pose a risk to our flask-application.
 
 <img width="789" height="60" alt="image" src="https://github.com/user-attachments/assets/0f603f33-970c-4a9a-b0a1-694ea8c55c68" />
+
+#####NGINX
+After we got NGINX to run, we started off by doing a Grype scan on the container. It returned 16 critical vulnerabilities. Including two vulnerabilities marked KEV (Known Exploited Vulnerabilities).
+<img width="797" height="110" alt="image" src="https://github.com/user-attachments/assets/9e9e18d5-959f-469e-abc5-f58264bd4bae" />
+
+We then added the line below into the NGINX Dockerfile
+```
+RUN apk upgrade --no-cache
+```
+
+This allowed NGINX to upgrade all installed Alpine Linux OS packages We did --no-cache to help keep the docker image smaller. Doing this, resolved every single critical vulnerability that grype originally able to find. The remaining 4
+<img width="568" height="50" alt="image" src="https://github.com/user-attachments/assets/69946e04-7f1d-4e5a-bdcb-61a58784bc60" />
+
+
+#####CouchDB
 
 
 ### The Final Application
