@@ -292,6 +292,79 @@ After making changes to out programme, we tested the finished application and th
 
 ```
 
+#### AI assisted STIG Assessment
+Module Leader Dr Majid Mumtaz suggested we ask an ai agent (Claude) to conduct an security assessment of the original and final application agaisnt the relevant stigs the prompt used is as follows:
+Analyse the provided folder "Project 1" it contains a web credential tracking and rotation application conduct a security assessemnt using the STIGS: "Application Development and Security STIG and Web Server SRG and any other stigs you find relevant". Present the results in a markdown format to be used in a README.md presentation. 
+
+##### The Output
+We reviewed the original code, configuration and images against every CAT I rule in the **ASD STIG** (34) and **Web Server SRG** (6). 12 rules don't apply to this app (SAML, XML, PKI login, etc.) and are left out of the chart.
+
+```mermaid
+%%{init: {'theme':'base', 'themeVariables': {'pie1':'#d4351c', 'pie2':'#f47738', 'pie3':'#00703c', 'pieStrokeColor':'#ffffff', 'pieOuterStrokeWidth':'0px'}}}%%
+pie showData title Original app against 28 applicable CAT I rules
+    "Not met" : 13
+    "Can't assess: no login exists" : 9
+    "Met" : 6
+```
+
+The original failed **13 of the 19 rules that could be tested (68%)**. The other 9 cover passwords and sessions, which the app didn't have.
+
+| Finding | Rules |
+|---|---|
+| **No authentication**: the only admin check was an `X-Admin: true` header anyone could send, with unlimited attempts | V-222425, V-222522, V-222432, V-222662 |
+| **Root containers** running Flask's development server on end-of-life Python 3.8 | V-222430, V-279029, V-222658 |
+| **Unencrypted traffic**: plain HTTP from NGINX to Flask, and an invalid TLS cipher list | V-222596, V-206434 |
+| **Secrets exposed**: private key built into the image, hard-coded secrets in code, and new secrets written to the log in plaintext | V-222642, Req 2 |
+| **Weak credentials**: secrets made from a hash of the current time and stored unencrypted | V-222588, V-206390, Req 1 |
+
+<details>
+<summary><b>Full rule-by-rule results (40 rules)</b></summary>
+
+| Vuln ID | Guide | Requirement | Result | Evidence |
+|---|---|---|---|---|
+| V-222425 | ASD | Enforce authorised access | Not met | Credential list public; admin check is a spoofable header |
+| V-222430 | ASD | No excessive permissions | Not met | Both containers run as root |
+| V-222432 | ASD | Max 3 failed logins in 15 min | Not met | Unlimited attempts against the admin check |
+| V-222522 | ASD | Uniquely identify and authenticate users | Not met | No user accounts |
+| V-222588 | ASD | Protect stored data from modification | Not met | Plaintext in-memory dict; anyone can trigger rotation |
+| V-222596 | ASD | Protect transmitted information | Not met | NGINX to Flask over plain HTTP |
+| V-222642 | ASD | No embedded authentication data | Not met | Private key generated in image; hard-coded secrets in source |
+| V-222658 | ASD | All products supported | Not met | Python 3.8 (end of life Oct 2024); nothing pinned |
+| V-222659 | ASD | Decommission unsupported applications | Not met | No process; end-of-life Python in use |
+| V-222662 | ASD | Change default passwords | Not met | Fixed, unchangeable `X-Admin: true` value |
+| V-222536 | ASD | 15-character minimum password | Can't assess | No passwords exist |
+| V-222542 | ASD | Store only hashed passwords | Can't assess | No passwords exist |
+| V-222543 | ASD | Protect passwords in transit | Can't assess | No passwords exist |
+| V-222554 | ASD | Don't display passwords in clear text | Can't assess | No passwords exist |
+| V-222577 | ASD | Don't expose session IDs | Can't assess | No sessions exist |
+| V-222578 | ASD | Destroy sessions on logout | Can't assess | No sessions or logout |
+| V-222585 | ASD | Fail securely | Met | Unknown credentials return a generic 404 |
+| V-222601 | ASD | No sensitive data in hidden fields | Met | No hidden fields |
+| V-222602 | ASD | Protect from cross-site scripting | Met | Jinja auto-escaping |
+| V-222604 | ASD | Protect from command injection | Met | No shell or `eval` use |
+| V-222609 | ASD | Handle input safely | Met | Only input (credential name) checked against the registry |
+| V-222612 | ASD | Not vulnerable to overflow attacks | Met | Python application code |
+| V-222555 | ASD | Cryptographic module login | N/A | No crypto module login |
+| V-222589 | ASD | Cryptography for DoW information | N/A | No DoW information |
+| V-222607 | ASD | SQL injection | N/A | No database |
+| V-222643 | ASD | Classification markings | N/A | No classified information |
+| V-222399 | ASD | WS-Security timestamps | N/A | Not used |
+| V-222400 | ASD | WS-Security / SAML validity periods | N/A | Not used |
+| V-222403 | ASD | SAML NotOnOrAfter | N/A | Not used |
+| V-222404 | ASD | SAML time limits / OneTimeUse | N/A | Not used |
+| V-222550 | ASD | PKI certificate path validation | N/A | No PKI login |
+| V-222551 | ASD | Protect PKI private key | N/A | No PKI login |
+| V-222608 | ASD | XML attacks | N/A | No XML |
+| V-222620 | ASD | Separate DMZ segment | N/A | Not in a DoW DMZ |
+| V-206390 | Web SRG | Approved crypto for stored data | Not met | Stored secrets not encrypted |
+| V-206434 | Web SRG | TLS for data in transit | Not met | Internal HTTP; invalid cipher list with non-FIPS suite |
+| V-279029 | Web SRG | Supported web server version | Not met | Flask development server on end-of-life Python |
+| V-206387 | Web SRG | Encrypt passwords in transit | Can't assess | No passwords exist |
+| V-206399 | Web SRG | FIPS random session IDs | Can't assess | No sessions exist |
+| V-206431 | Web SRG | Encrypt stored user IDs and passwords | Can't assess | No user accounts |
+
+</details>
+
 
 ### The Final Application
 
