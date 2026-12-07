@@ -294,13 +294,17 @@ After making changes to out programme, we tested the finished application and th
 
 #### AI assisted STIG Assessment
 Module Leader Dr Majid Mumtaz suggested we ask an ai agent (Claude) to conduct an security assessment of the original and final application agaisnt the relevant stigs the prompt used is as follows:
-Analyse the provided folder "Project 1" it contains a web credential tracking and rotation application conduct a security assessemnt using the STIGS: "Application Development and Security STIG and Web Server SRG and any other stigs you find relevant". Present the results in a markdown format to be used in a README.md presentation. 
+Analyse the provided folder "Project 1" it contains a web credential tracking and rotation application you must conduct a security assessement using the category 1 STIGS: "Application Development and Security STIG, Web Server SRG and any other stigs you find relevant". Present the results in a markdown format to be used in a README.md presentation. 
 
 ##### The Output
 We reviewed the original code, configuration and images against every CAT I rule in the **ASD STIG** (34) and **Web Server SRG** (6). 12 rules don't apply to this app (SAML, XML, PKI login, etc.) and are left out of the chart.
 
 ```mermaid
-%%{init: {'theme':'base', 'themeVariables': {'pie1':'#d4351c', 'pie2':'#f47738', 'pie3':'#00703c', 'pieStrokeColor':'#ffffff', 'pieOuterStrokeWidth':'0px'}}}%%
+%%{init: {'theme':'base', 'themeVariables': {
+  'pie1':'#d4351c', 'pie2':'#f47738', 'pie3':'#00703c',
+  'pieTitleTextColor':'#8b949e', 'pieLegendTextColor':'#8b949e',
+  'pieSectionTextColor':'#ffffff', 'pieStrokeColor':'#ffffff',
+  'pieOuterStrokeWidth':'0px'}}}%%
 pie showData title Original app against 28 applicable CAT I rules
     "Not met" : 13
     "Can't assess: no login exists" : 9
