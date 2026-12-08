@@ -123,13 +123,13 @@ def verify_login(username, password):
 
         #Compares the password with the stored password hash
         if check_password_hash(stored_password_hash, password):
-            print(f"Login successful for user {username}.")
+            logs.logging.info(f"Login successful for user {username}.")
             return True
         else:
-            print(f"Incorrect password for user {username}.")
+            logs.logging.warning(f"Incorrect password for user {username}.")
             return False
     else:
-        print(f"User {username} does not exist.")
+        logs.logging.error(f"User {username} does not exist.")
         return False
 
 #Creates admin account

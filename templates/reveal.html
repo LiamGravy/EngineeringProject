@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Credential Value</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='tracker.css') }}">
+</head>
+<body>
+    <header class="cx-header">
+        <div class="cx-width-container cx-header__container">
+            <span class="cx-header__logotype-text">COMPANY X</span>
+        </div>
+    </header>
+
+    <div class="cx-width-container">
+        <main class="cx-main-wrapper" id="main-content">
+            <h1 class="cx-heading-xl">Credential {{ action }}</h1>
+
+            <div class="cx-error-summary" role="alert">
+                <h2 class="cx-error-summary__title">Copy this value now. It will not be shown again.</h2>
+                <p class="cx-body">After you leave this page, only the fingerprint of <strong>{{ name }}</strong> is shown. If the value is lost, rotate the credential to get a new one.</p>
+            </div>
+
+            <label class="cx-label" for="secret">{{ name }}</label><br>
+            <textarea id="secret" readonly autocomplete="off" spellcheck="false" rows="3" cols="70">{{ secret }}</textarea>
+
+            <p class="cx-body"><a class="cx-button" href="/tracker">I've copied it, back to credentials</a></p>
+        </main>
+    </div>
+</body>
+</html>
