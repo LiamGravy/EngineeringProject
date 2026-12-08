@@ -1,7 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 import database, logs, MFA, credential_registry
 from werkzeug.middleware.proxy_fix import ProxyFix
-import datetime, time, os, secrets, re
+import datetime, time, os, secrets, re, base64
 from dotenv import load_dotenv
 load_dotenv()
 

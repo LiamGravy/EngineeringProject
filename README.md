@@ -397,7 +397,7 @@ We also added all the features that the orignal stig report noted, which in turn
 15. **Gunicorn** Replaced Flask's development server with Gunicorn as it can communicate with Flask over HTTPS
 16. **Non-Root Containers** NGINX, Flask and CouchDB each run as their own user instead of root
 17. **No Secrets** All passwords and keys are stored in a `.env` file that is not uploaded to Git
-18. **Interface** Redesigned the web pages in a GOV.UK style (open source)
+18. **New UI** Redesigned the web pages in a GOV.UK style (open source)
 
 ### Structure
 ```
