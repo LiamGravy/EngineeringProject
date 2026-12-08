@@ -553,7 +553,46 @@ After researching solutions for the problems identified we modified the app with
 </details>
 
 ### Nmap Scan
-**TO DO: Run Nmap on the final application**
+We ran the same Nmap scan on the final application's docker network, this time including the new CouchDB container:
+
+```CMD: docker run --rm --network current_default instrumentisto/nmap -Pn -sV -p- nginx flask couchdb```
+
+#### NGINX
+Below is the Nmap scan report for the NGINX container:
+
+<img alt="Nmap scan of the final NGINX container" src="Images/nmapNGINXF.png" />
+
+This shows us that:
+1. NGINX now has port `8080` open using `http` and port `8443` using HTTPS (`ssl/http`). However within the `NGINX.conf` port 8080 redirects to HTTPs so the app is only accessible via https. Code is below
+
+```
+server {
+    listen 8080 default_server;
+    listen [::]:8080 default_server;
+    server_name localhost;
+    return 301 https://$server_name$request_uri;
+} 
+```
+2. NGINX now uses ports above 1024, so it no longer needs root access to run
+
+#### Flask
+Below is the Nmap scan report for the Flask container:
+
+<img alt="Nmap scan of the final Flask container" src="Images/nmapFlaskF.png" />
+
+This shows us that:
+1. Flask's port `5000` now uses HTTPS (`ssl/http`) instead of plain `http`. This means everything NGINX passes to Flask is now encrypted inside the network, fixing the biggest vulnerability found in the original scan
+2. Flask is now running on `Gunicorn` instead of Flask's development server, and the version is no longer displayed
+
+#### CouchDB
+Below is the Nmap scan report for the new CouchDB container:
+
+<img alt="Nmap scan of the final CouchDB container" src="Images/nmapCouchdbF.png" />
+
+This shows us that:
+1. CouchDB has port `6984` open using HTTPS (`ssl/http`). This is the only port our application uses to connect to the database
+2. CouchDB's default port `5984` is still open using plain `http`. Our application never uses it and it is not published outside the docker network, so we have accepted this as a low risk. It could be closed in the future by limiting it to the container itself
+3. The CouchDB version (`3.5.3`) is displayed on both ports
 
 ### Curl
 **TO DO: Show the X-Admin bypass no longer works**
