@@ -306,7 +306,7 @@ We ran docker ps and found that none of the ports were exposed to the host.
 **LIAM CAN YOU RUN THIS AGAIN WITH AN IMAGE OR SMTH OR THE CODE**
 
 <details>
-<summary>Docker Inspect Output (Original CouchDB)</summary>
+<summary>Docker Inspect Output (CouchDB)</summary>
 
 ```
 {
@@ -337,7 +337,7 @@ After researching solutions for the problems identified we modified the app with
 1. Created a user `couchdb` so it no longer runs as `root`
 
 <details>
-<summary>Docker Inspect Output (Current CouchDB)</summary>
+<summary>Docker Inspect Output (CouchDB)</summary>
 
 ```
 {
