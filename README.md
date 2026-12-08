@@ -156,6 +156,10 @@ Using docker inspect on the original Flask container shows us that
 2. It is running an outdated Python Version 3.8.20, which reached end-of-life in October 2024
 3. The start command tries to pass "Debug=On", but the app never reads it so it does nothing
 4. The start command is running the app.py directly this means it is running on Flasks development server which throws a warning saying `WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.`
+
+<details>
+<summary>Docker Inspect Output (Flask)</summary>
+
 ```
 {
   "User": null,
@@ -176,12 +180,17 @@ Using docker inspect on the original Flask container shows us that
   }
 }
 ```
+</details>
 
 After researching solutions for the problems identified we modified the app with the following fixes:
 1. We created a dedicated user for flask and removed root privileges
 2. Moved to an upto date python version (v3.13.18), this versions end of life is October 2029
 3. Removed the "Debug=On" line as it does nothing
 4. Moved from using the Flask development server to using Gunicorn which communicates over HTTPS meaning that the connection between NGINX and Flask is encrypted
+
+<details>
+<summary>Docker Inspect Output (Flask)</summary>
+
 ```
 {
   "User": "flaskuser",
@@ -214,11 +223,16 @@ After researching solutions for the problems identified we modified the app with
   }
 }
 ```
+</details>
 
 #### NGINX
 Using docker inspect on the original NGINX container shows us that
 
 1. NGINX is running as root. Null in docker, means it defaults to root.
+
+<details>
+<summary>Docker Inspect Output (NGINX)</summary>
+
 ```
 {
   "User": null,
@@ -245,9 +259,14 @@ Using docker inspect on the original NGINX container shows us that
 }
 
 ```
+</details>
 
 After researching solutions for the problems identified we modified the app with the following fixes:
 1. Created a dedicated `nginx` user so NGINX no longer runs as `root` 
+
+<details>
+<summary>Docker Inspect Output (NGINX)</summary>
+
 ```
 {
   "User": "nginx",
@@ -274,6 +293,7 @@ After researching solutions for the problems identified we modified the app with
 }
 
 ```
+</details>
 
 #### CouchDB
 NOTE: CouchDB was not used in original application but is needed to store data in the current project, so we have scanned and performed security assessments against the original image as though it was provided in the originall app. 
@@ -284,6 +304,10 @@ Using this on the original CouchDB container shows us that
 2. There are 3 exposed ports `4369`, `5984` and `9100`
 We ran docker ps and found that none of the ports were exposed to the host.
 **LIAM CAN YOU RUN THIS AGAIN WITH AN IMAGE OR SMTH OR THE CODE**
+
+<details>
+<summary>Docker Inspect Output (Original CouchDB)</summary>
+
 ```
 {
   "User": null,
@@ -308,8 +332,13 @@ We ran docker ps and found that none of the ports were exposed to the host.
 }
 
 ```
+</details>
 After researching solutions for the problems identified we modified the app with the following fixes:
 1. Created a user `couchdb` so it no longer runs as `root`
+
+<details>
+<summary>Docker Inspect Output (Current CouchDB)</summary>
+
 ```
 {
   "User": "couchdb",
@@ -334,6 +363,7 @@ After researching solutions for the problems identified we modified the app with
 }
 
 ```
+</details>
 
 ### AI assisted STIG Assessment
 Module Leader Dr Majid Mumtaz suggested we ask an ai agent (Claude) to conduct an security assessment of the original and final application agaisnt the relevant stigs the prompt used is as follows:
