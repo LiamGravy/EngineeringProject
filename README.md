@@ -604,7 +604,7 @@ Fuzzing is an automated software testing technique that feeds a programe unexpec
 #### How we did it
 As the testing was being done on a laptop with Arch-Linux, the packages used was ffuf-bin. It is a GO based web fuzzer. We also installed seclists as this contained a wordlist of common directory locations.
 
-####
+#### How we did it
 Below is the line of code we used. This command runs ffuf to test hundreds of common web paths against the nginx container over https.
 ffuf -k -ac -u https://127.0.0.1/FUZZ -w /usr/share/seclists/Discovery/Web-Content/common.txt
 
@@ -613,6 +613,22 @@ ffuf = This is the package itself
 -ac = This means auto calibrate, it sends a few baseline requests first, detects what a standard “not found” looks like and then filters out the matching noise.
 -u = This is the target URL, the uppercase FFUF is placeholder, ffuf will replaces FFUF with the words in the wordlist.
 -w = This is pointing to the wordlist, I am using the package seclists as it contains a large number of wordlists for me to use. More specifically common.txt as this contains about 4700 common directory and filenames used to discover routes.
+
+#### The Testing
+##### Original Application
+Running it against the original application brought back no errors. It was also not able to find any directories.
+![ffuf Original](/Images/ffufOriginal.png)
+
+##### Finished Application
+Running it against the finished Application also brought back no errors. It was, however, able to find 4 directories:
+create
+login
+logout
+tracker
+
+As login is the only page it should be able to access, ffuf returning a Status:200 means it is able to access it. 
+Create, Logout, and Tracker all return a Status:302 this means a redirect, this is what we want to see as it redirects back to the login page. 
+![ffuf Finished](/Images/ffufFinished.png.png)
 
 ### AI assisted STIG Assessment (Final Application)
 **TO DO**
