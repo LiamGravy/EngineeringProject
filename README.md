@@ -72,63 +72,90 @@ The tools we used:
    **Nmap** Nmap is a port scanner, it is used to check which ports and services each container exposes. Along with which TLS versions and ciphers the server accepts. This allows us to check what an external attacker may be able to see or access. We can test exposed ports by using curl to try inject commands and bypass security checks.
 
 
-#### Grype and Docker Containers
-##### Flask
-After getting the initial flask container to run, we tested it with the vulnerability scanner 'grype'. It returned 708 critical errors. 
+## Grype and Docker Containers
+Grype scans the docker containers for vulnerabilities in the libraries and packages within the container and so we ran it across all of the containers in the application.
+### Flask
+```CMD: grype original-flask```
 
 <img width="789" height="60" alt="image" src="Images/image2.png" />
 
-We then added the line into the flask_dockerfile
-```
-RUN apt-get update && apt-get upgrade -y
-```
-This allowed flask to update and upgrade existing packages. This resolved every single critical vulnerability that grype was able to find. The remaining vulnerabilities were either marked as (won't fix) meaning the package maintainers have decided not to backport fixes to this release, so doing standard OS package updates and upgrades won't resolve them. Or, after performing a risk analysis on the remaining vulnerabilities, they did not pose a risk to our flask-application.
+Returned 708 critical errors.
+After checking a few of the most critical vulnerabilies we found that most have been patched in updated libraries. So we decided to update all the libraries with the below command. 
+We then added the update line into the flask_dockerfile
+
+```RUN apt-get update && apt-get upgrade -y```
+
+This allowed flask to update and upgrade existing packages. This resolved all 708 critical vulnerabilies that grype was able to find.
+
+The remaining vulnerabilities were either marked as (won't fix) meaning the package maintainers have decided not to backport fixes, so doing standard package updates and upgrades will not resolve them. Or, after performing a risk analysis, did not pose a risk to our flask app.
+
+```CMD: grype orignal-flask```
 
 <img width="789" height="60" alt="image" src="Images/image3.png" />
 
-##### NGINX
-After we got NGINX to run, we started off by doing a Grype scan on the container. It returned 16 critical vulnerabilities. Including two vulnerabilities marked KEV (Known Exploited Vulnerabilities).
+### NGINX
+```CMD: grype original-nginx```
 
 <img width="797" height="110" alt="image" src="Images/image4.png" />
 
-We then added the line below into the NGINX Dockerfile
-```
-RUN apk upgrade --no-cache
-```
+Returned 16 critical vulnerabilities, and two vulnerabilities on the KEV (Known Exploited Vulnerabilities) list, meaning they are actively being used by attackers. One of these was critical (`brotli-libs`) and the other was high (`libxslt`).
+As both KEV vulnerabilities had a fix available in a newer package version, we decided to upgrade all of the Alpine Linux packages. We added the below line into the nginx_dockerfile, using `--no-cache` to keep the docker image smaller.
 
-This allowed NGINX to upgrade all installed Alpine Linux OS packages We did --no-cache to help keep the docker image smaller. Doing this, resolved every single critical vulnerability that grype originally able to find. The remaining 4 vulnerabilities, are only of medium severity and showed no way to fix them.
+```RUN apk upgrade --no-cache```
+
+This resolved all 16 critical vulnerabilities and both KEV vulnerabilities. The remaining 4 vulnerabilities were all medium severity with no fix available.
+
+```CMD: grype current-nginx```
 
 <img width="568" height="50" alt="image" src="Images/image5.png" />
 
-After running
-```
-sudo docker compose build --pull
-```
-We were able to reduce the total vulnerabilities to 3, as it pulled a newer version of NGINX.
+We then rebuilt the containers with the `--pull` flag, which downloads the newest version of the base NGINX image. As we found that the newer NGINX removed one of the vulnerable packages. 
+
+```CMD: sudo docker compose build --pull```
+
+This reduced the remaining vulnerabilities from 4 to 3, all medium severity with no fix available.
+
+```CMD: grype current-nginx```
 
 <img width="604" height="57" alt="image" src="Images/image6.png" />
 
+### CouchDB
+CouchDB was not part of the original application. We added it so credentials and accounts are kept after a restart, so it was a new container we had to assess.
 
-##### CouchDB
-After we got NGINX and Flask to work together we needed a database to store the credentials and keys. So, we used CouchDB. When initially scanning the container grype returned 16 critical vulnerabilities.
+```CMD: grype current-couchdb```
 
 <img width="715" height="63" alt="image" src="Images/image7.png" />
 
-We then added the line below into the CouchDB Dockerfile. We ran as root to perform a system update and upgrade. It was only root whilst building the container. Whilst the container was running it was running as a standard user
+Returned 16 critical vulnerabilities.
+To keep the container up to date we added the below lines into the couchdb_dockerfile. The update has to run as `root`, but this is only while the image is being built. When the container is running, couchDB runs as `user`
+
 ```
 USER root
 RUN apt-get update && apt-get upgrade -y
 ```
-Whilst this did not fix the critical vulnerabilities it is still good to have to help keep the system up-to-date. The critical vulnerabilities below are all unable to be fixed as the package maintainers have decided not to backport fixes to this release, so doing standard OS package updates and upgrades won't resolve them.
+
+This did not resolve the critical vulnerabilities. All 16 are in `curl` and `libcurl4t64` and are marked (won't fix), meaning the package maintainers have decided not to backport fixes, so standard package updates will not resolve them.
+
+```CMD: grype current-couchdb```
+
 <img width="1138" height="270" alt="image" src="Images/image8.png" />
 
-#### Docker inspect + jq
-We then decided to test our application using docker inspect + jq (JSON Query). This is going to allow us to interrogate low-level image metadata, environment variables, entrypoints and root filesystem layers. Because docker inspect dumps it as a JSON document, we are using jq to to filter through the metadata.
-##### Flask
+After a risk analysis we decided to accept these vulnerabilities. The running CouchDB container does not use curl. Our setup script does, but it runs in a separate short-lived container that only connects to our own CouchDB server inside the Docker network. All 16 have an EPSS score of under 1%, meaning they are very unlikely to be exploited. We will recheck them whenever the CouchDB base image is updated.
+
+### Docker inspect + jq
+Grype finds known vulnerabilities in packages and libraries. It doesnt check the setup of the containers for this we used `Docker Inspect`, which shows a containers configuration with "JSON Query" allowing us to filter for only the parts we need. We have used it to:
+1. Check which user each container runs as
+2. What software versions it is using
+3. Its starting commands
+4. What ports it exposes
+This allowed us to find configuration problems like containers running with root access. 
+#### Flask
 Using docker inspect on the original Flask container shows us that
-1. The User is null. When no user is defined in docker it defaults to root.
-2. It is also running an outdated Python Version 3.8.20, which reached end-of-life in October 2024.
-3. It is running with debug mode on. This can leak stack traces and source code.
+
+1. The User is null. When no user is defined in docker it defaults to root
+2. It is running an outdated Python Version 3.8.20, which reached end-of-life in October 2024
+3. The start command tries to pass "Debug=On", but the app never reads it so it does nothing
+4. The start command is running the app.py directly this means it is running on Flasks development server which throws a warning saying `WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.`
 ```
 {
   "User": null,
@@ -150,10 +177,11 @@ Using docker inspect on the original Flask container shows us that
 }
 ```
 
-After Making changes to our programme, we tested the finished application and the result was this.
+After researching solutions for the problems identified we modified the app with the following fixes:
 1. We created a dedicated user for flask and removed root privileges
-2. Using a more up to date version of Python, this versions end of life is October 2029
-3. Instead of running python app.py directly, the up-to-date application runs it through Gunicorn.
+2. Moved to an upto date python version (v3.13.18), this versions end of life is October 2029
+3. Removed the "Debug=True" line as it does nothing
+4. Moved from using the Flask development server to using Gunicorn which communicates over HTTPS meaning that the connection between NGINX and Flask is encrypted
 ```
 {
   "User": "flaskuser",
@@ -187,9 +215,9 @@ After Making changes to our programme, we tested the finished application and th
 }
 ```
 
-
-##### NGINX
+#### NGINX
 Using docker inspect on the original NGINX container shows us that
+
 1. NGINX is running as root. Null in docker, means it defaults to root.
 ```
 {
@@ -218,8 +246,8 @@ Using docker inspect on the original NGINX container shows us that
 
 ```
 
-After making changes to our programme, we tested the finished application and the result was this
-1. Dedicated nginx user, removed root access.
+After researching solutions for the problems identified we modified the app with the following fixes:
+1. Created a dedicated `nginx` user so NGINX no longer runs as `root` 
 ```
 {
   "User": "nginx",
@@ -247,10 +275,10 @@ After making changes to our programme, we tested the finished application and th
 
 ```
 
-##### CouchDB
+#### CouchDB
 Using this on the original CouchDB container shows us that
 1. CouchDB is running as a root user.
-There are also 3 exposed ports found. Whilst not inherently dangerous if CouchDB happened to be misconfigured then they could published to the host.
+2. There are 3 exposed ports `4369`, `5984` and `9100`
 We ran docker ps and found that none of the ports were exposed to the host.
 ```
 {
@@ -276,8 +304,8 @@ We ran docker ps and found that none of the ports were exposed to the host.
 }
 
 ```
-After making changes to out programme, we tested the finished application and the result was this
-1. Not running as root, has a dedicated CouchDB user.
+After researching solutions for the problems identified we modified the app with the following fixes:
+1. Created a user `couchdb` so it no longer runs as `root`
 ```
 {
   "User": "couchdb",
