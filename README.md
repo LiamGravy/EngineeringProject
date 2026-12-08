@@ -621,12 +621,15 @@ Afterwards I tested the Original application with the header.
 This is not the result we want, it allows anyone to be admin and rotate the credentials.
 
 ##### How did we fix it?
+We fixed the issue, by removing X-Admin altogether. Instead we swapped to a session cookie. You get a session cookie based on the use you are logged in as, if you are a user that has permission you are allowed to access the pages. Otherwise it just redirects you back to login. We use a secret key, so you can't just fake a session cookie to gain access.
 
 #####
 Finished Application
 When we finished the application, we ran the same commands as above
 
 ![Curl Tests on Finished](/Images/curlfinishedboth)
+
+As you can see in both instances it redirects us back to the login page, which is the result we want.
 
 
 ### Fuzzing Input Testing
