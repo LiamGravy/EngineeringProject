@@ -627,7 +627,7 @@ tracker
 
 As login is the only page it should be able to access, ffuf returning a Status:200 means it is able to access it. 
 Create, Logout, and Tracker all return a Status:302 this means a redirect, this is what we want to see as it redirects back to the login page. 
-![ffuf Finished](/Images/ffufFinished.png.png)
+![ffuf Finished](/Images/ffufFinished.png)
 
 ### AI assisted STIG Assessment (Final Application)
 **TO DO**
