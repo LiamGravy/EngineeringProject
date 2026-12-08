@@ -10,7 +10,7 @@ SMTP_PORT = 465
 
 def create_totp(username):
     #Generate a random key and stores it in the database
-    key = pyotp.random_base32()
+    key = base64.b32encode(database.generate_FIPS_random(20)).decode()
     database.store_totp_key(username, key)
 
     totp = pyotp.TOTP(key).provisioning_uri(name=username, issuer_name = "Engineering")
@@ -67,7 +67,6 @@ def email_2fa(username):
         
     #Create a random 6 digit code the f string and :06d pads it if its less than 6 digits, 
     #Then stores the hash of it in the database with the expiry time
-    #Liams dumb method of random number betwee 100000 and 999999 is dumb
     code = f"{secrets.randbelow(1000000):06d}"
     database.store_email_code(username, generate_email_hash(username, code), time.time() + 300)
 

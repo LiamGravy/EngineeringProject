@@ -18,7 +18,7 @@ def save_credential(credential_doc):
             data[key] = value
     
     #Use random nonce so the encryption changes every time
-    nonce = os.urandom(12)
+    nonce = database.generate_FIPS_random(12)
 
     #Encrypt the data with AES-GCM
     encrypted_data = database.aes.encrypt(nonce, json.dumps(data).encode(), doc_id.encode())

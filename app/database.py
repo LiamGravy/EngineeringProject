@@ -86,7 +86,7 @@ def save_user(user_doc):
             data[key] = value
 
     #Uses random nonce so the encryption changes every time
-    nonce = os.urandom(12)
+    nonce = generate_FIPS_random(12)
     #Encrypts the data with AES-GCM
     encrypted_data = aes.encrypt(nonce, json.dumps(data).encode(), id.encode())
 
@@ -113,6 +113,8 @@ def load_user(username):
     user_doc["_rev"] = stored["_rev"]
     return user_doc
 
+def generate_FIPS_random(length):
+    return ssl.RAND_bytes(length)
 
 def verify_login(username, password):
     if hash_username(username) in db:

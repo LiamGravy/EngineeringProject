@@ -103,7 +103,7 @@ def two_factor_auth():
             session["authenticated_at"] = time.time()
            
             #Store session ID so we can revoke access
-            session_id = secrets.token_urlsafe(32)
+            session_id = base64.b64encode(database.generate_FIPS_random(32)).decode().rstrip("=")
             database.store_session_id(username, session_id)
             session['session_id'] = session_id
             return redirect(url_for('tracker_page'))

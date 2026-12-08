@@ -1,4 +1,4 @@
-import secrets, datetime, logs, hashlib, credential_database
+import database, datetime, logs, hashlib, credential_database
 
 # Hashes a value using SHA-256 and returns the hex digest
 def sha256_hash(value):
@@ -6,7 +6,7 @@ def sha256_hash(value):
 
 def generate_value():
     #Makes a random 128 character hex secret
-    return secrets.token_hex(64)
+    return database.generate_FIPS_random(64).hex()
 
 def current_time():
     #Returns the current time in UTC
