@@ -443,14 +443,30 @@ The original failed **13 of the 19 rules that could be tested (68%)**. The other
 </details>
 
 ### Nmap Scan
-Grype and Docker Inspect look at the containers, the AI report looks at the code. Nmap looks at the outside of the application by mapping which ports are open and what is running on them. 
+Grype and Docker Inspect look at the containers, and the AI report looks at the code. Nmap looks at the application from the network by mapping which ports are open and what is running on them.
 
-We ran the following command:
-```CMD: nmap -sV -p- localhost```
+#### Original Application
 
-**LIAM RUN THIS COMMAND AND DUMP THE IMAGE HERE DANKE**
+We ran the Nmap scan on the docker network using the following command:
+```CMD: docker run --rm --network original_default instrumentisto/nmap -Pn -sV -p- nginx flask```
 
-This shows the ports x y and z are open.
+#### NGINX 
+Below is the Nmap scan report for the NGINX container:
+
+<img alt="Nmap scan of the original NGINX container" src="Images/nmapNginxO.png" />
+
+This showed us that:
+1. NGINX only has port `443` open using HTTPS (ssl/http means https)
+2. The version of NGINX is displayed as (`nginx 1.31.10`), this is a vulnerability as an attacker can use the nginx version to search for exploits associated with the version. 
+
+#### Flask
+Below is the Nmap scan report for the Flask container:
+
+<img alt="Nmap scan of the original Flask container" src="Images/nmapFlaskO.png" />
+
+This shows is that:
+1. Flask only has port `5000` open using `http`. This means everything NGINX passes to Flask, including credential names and values, is sent unencrypted inside the network and is a massive vulnerability
+2. Flask is running `Werkzeug httpd 3.0.6`, which is Flask's development server on `Python 3.8.20` which is end of life and needs updating (we also found this with docker inspect)
 
 
 ### The Final Application
