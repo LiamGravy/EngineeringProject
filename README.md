@@ -604,7 +604,6 @@ Fuzzing is an automated software testing technique that feeds a programe unexpec
 #### How we did it
 As the testing was being done on a laptop with Arch-Linux, the packages used was ffuf-bin. It is a GO based web fuzzer. We also installed seclists as this contained a wordlist of common directory locations.
 
-#### How we did it
 Below is the line of code we used. This command runs ffuf to test hundreds of common web paths against the nginx container over https.
 ffuf -k -ac -u https://127.0.0.1/FUZZ -w /usr/share/seclists/Discovery/Web-Content/common.txt
 
