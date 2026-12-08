@@ -630,7 +630,7 @@ Create, Logout, and Tracker all return a Status:302 this means a redirect, this 
 ![ffuf Finished](/Images/ffufFinished.png)
 
 ### AI assisted STIG Assessment (Final Application)
-After making our changes, we ran the same AI assisted STIG assessment again on the final application, checking it against every CAT I rule in the **ASD STIG** (34) and **Web Server SRG** (6). As before, we checked the results against the code ourselves and recorded each rule in our [STIG tracker sheet](https://claude.ai/artifact/BhV37NCMJQCRfGM2BTaYav). 11 rules do not apply to this app (SAML, XML, PKI login, WS-Security, DoW/DMZ) and are left out of the chart.
+After making our changes, we ran the same AI assisted STIG assessment again on the final application, checking it against every CAT I rule in the **ASD STIG** (34) and **Web Server SRG** (6). As before, we checked the results against the code ourselves and recorded each rule in our [STIG tracker sheet]. 11 rules do not apply to this app (SAML, XML, PKI login, WS-Security, DoW/DMZ) and are left out of the chart.
 
 ```mermaid
 %%{init: {'theme':'base', 'themeVariables': {
