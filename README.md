@@ -64,8 +64,8 @@ After fixing the initial issues we found the running app was filled with missing
 To assess the security of our given application and identifiy vulnerabilities or malicious code we used several automated tools along with manual code review.
 
 The tools we used:
-1. **Grype**: Grype is a tool that scans the docker containers we are using for known CVEs within the containers packages and libraries. We chose this tool because it is fast, open source and categories the vulnerabilities from CRITICAL to LOW making it easy to focus on the important vulnerabilites first.
-2. **Docker Inspect + JQ**: Docker Inspect with JQ displays the configuration of the container, allowing us to see what permissions or users it runs as. This allows us to identify configuration issues such as containers running with root access when it is not strictly necessary
+1. **Grype**: Grype is a tool that scans docker containers for known CVEs within the containers packages and libraries. We chose this tool because it is fast, open source and categorises the vulnerabilities from CRITICAL to LOW making it easy to identify the important vulnerabilites.
+2. **Docker Inspect**: Docker Inspect  displays the configuration of a container, allowing us to see what permissions it has or what user it runs as. This allows us to identify configuration issues such as containers running with root access when it is not strictly necessary
 3. **Claude AI generated STIG Assessement**: Following advice from the module leader, we prompted Claude Opus 5.5 to read through the given application and check every CAT 1 rule in the Application Security and Development and Web Server SRG stigs and to generate a report. Allowing us to quickly identify major problems within the code. We checked the report with manual code review agaisnt the STIG checklists
 4. !!!!!!!!!!!!!!! NEED TO RUN NETWORK SCAN TOOLS!!!!!!!!!!!!!!!!!!!!
    !!!!!!!!!!!!!!! As one of the vulnerabilities is being able to use NMAP and curl to inject the X-admin header and gain admin access !!!!!!!!!!!!!!
@@ -73,7 +73,7 @@ The tools we used:
 
 
 ## Grype and Docker Containers
-Grype scans the docker containers for vulnerabilities in the libraries and packages within the container and so we ran it across all of the containers in the application.
+Grype scans the docker containers for vulnerabilities in the libraries and packages within the container and so we ran it across all of the containers in the original application.
 ### Flask
 ```CMD: grype original-flask```
 
@@ -180,7 +180,7 @@ Using docker inspect on the original Flask container shows us that
 After researching solutions for the problems identified we modified the app with the following fixes:
 1. We created a dedicated user for flask and removed root privileges
 2. Moved to an upto date python version (v3.13.18), this versions end of life is October 2029
-3. Removed the "Debug=True" line as it does nothing
+3. Removed the "Debug=On" line as it does nothing
 4. Moved from using the Flask development server to using Gunicorn which communicates over HTTPS meaning that the connection between NGINX and Flask is encrypted
 ```
 {
@@ -276,10 +276,14 @@ After researching solutions for the problems identified we modified the app with
 ```
 
 #### CouchDB
+NOTE: CouchDB was not used in original application but is needed to store data in the current project, so we have scanned and performed security assessments against the original image as though it was provided in the originall app. 
+
+
 Using this on the original CouchDB container shows us that
 1. CouchDB is running as a root user.
 2. There are 3 exposed ports `4369`, `5984` and `9100`
 We ran docker ps and found that none of the ports were exposed to the host.
+**LIAM CAN YOU RUN THIS AGAIN WITH AN IMAGE OR SMTH OR THE CODE**
 ```
 {
   "User": null,
@@ -331,11 +335,11 @@ After researching solutions for the problems identified we modified the app with
 
 ```
 
-#### AI assisted STIG Assessment
+### AI assisted STIG Assessment
 Module Leader Dr Majid Mumtaz suggested we ask an ai agent (Claude) to conduct an security assessment of the original and final application agaisnt the relevant stigs the prompt used is as follows:
 Analyse the provided folder "Project 1" it contains a web credential tracking and rotation application you must conduct a security assessement using the category 1 STIGS: "Application Development and Security STIG, Web Server SRG and any other stigs you find relevant". Present the results in a markdown format to be used in a README.md presentation. 
 
-##### The Output
+#### The Output
 We reviewed the original code, configuration and images against every CAT I rule in the **ASD STIG** (34) and **Web Server SRG** (6). 12 rules don't apply to this app (SAML, XML, PKI login, etc.) and are left out of the chart.
 
 ```mermaid
@@ -407,6 +411,16 @@ The original failed **13 of the 19 rules that could be tested (68%)**. The other
 | V-206431 | Web SRG | Encrypt stored user IDs and passwords | Can't assess | No user accounts |
 
 </details>
+
+### Nmap Scan
+Grype and Docker Inspect look at the containers, the AI report looks at the code. Nmap looks at the outside of the application by mapping which ports are open and what is running on them. 
+
+We ran the following command:
+```CMD: nmap -sV -p- localhost```
+
+**LIAM RUN THIS COMMAND AND DUMP THE IMAGE HERE DANKE**
+
+This shows the ports x y and z are open.
 
 
 ### The Final Application
