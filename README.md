@@ -51,7 +51,7 @@ Once the orignal application ran it loaded the following web page
 <img width="416" height="243" alt="image" src="Images/image1.png" />
 
 ### Missing and broken functionality
-After fixing the intital issues we found the running app was filled with missing or broken functions, listed below:
+After fixing the initial issues we found the running app was filled with missing or broken functions, listed below:
 
 1. **The rotate button doesn’t work**: When clicked the webpage returned an error `403 admin access required` and with no option to login as admin we could never rotate a credential
 2. **No revoke**:  A revoke.html exists but there is not a route to get to it, as it is commented out with a `#TODO`
