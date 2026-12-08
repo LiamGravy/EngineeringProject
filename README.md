@@ -66,10 +66,11 @@ To assess the security of our given application and identifiy vulnerabilities or
 The tools we used:
 1. **Grype**: Grype is a tool that scans the docker containers we are using for known CVEs within the containers packages and libraries. We chose this tool because it is fast, open source and categories the vulnerabilities from CRITICAL to LOW making it easy to focus on the important vulnerabilites first.
 2. **Docker Inspect + JQ**: Docker Inspect with JQ displays the configuration of the container, allowing us to see what permissions or users it runs as. This allows us to identify configuration issues such as containers running with root access when it is not strictly necessary
-3. **Claude AI generated STIG Assessement**: Following advice from the module leader, we prompted Claude Sonnet to read through the given application and check every CAT 1 rule in the Application Security and Development and Web Server SRG stigs and to generate a report. Allowing us to quickly identify major problems within the code. We checked the report with manual code review agaisnt the STIG checklists
+3. **Claude AI generated STIG Assessement**: Following advice from the module leader, we prompted Claude Opus 5.5 to read through the given application and check every CAT 1 rule in the Application Security and Development and Web Server SRG stigs and to generate a report. Allowing us to quickly identify major problems within the code. We checked the report with manual code review agaisnt the STIG checklists
 4. !!!!!!!!!!!!!!! NEED TO RUN NETWORK SCAN TOOLS!!!!!!!!!!!!!!!!!!!!
-   !!!!!!!!!!!!!!! As one of the vulnerabilities is being able to use NMAP to inject the X-admin header and gain admin access !!!!!!!!!!!!!!
-   
+   !!!!!!!!!!!!!!! As one of the vulnerabilities is being able to use NMAP and curl to inject the X-admin header and gain admin access !!!!!!!!!!!!!!
+   **Nmap** Nmap is a port scanner, it is used to check which ports and services each container exposes. Along with which TLS versions and ciphers the server accepts. This allows us to check what an external attacker may be able to see or access. We can test exposed ports by using curl to try inject commands and bypass security checks.
+
 
 #### Grype and Docker Containers
 ##### Flask
@@ -86,7 +87,7 @@ This allowed flask to update and upgrade existing packages. This resolved every 
 <img width="789" height="60" alt="image" src="Images/image3.png" />
 
 ##### NGINX
-After we got NGINX to run, we started off by doing a Grype scan on the container. It returned 16 critical vulnerabilities. Including two vulnerabilities marked KEV (Known Exploited Vulnerabilities).;p[=]
+After we got NGINX to run, we started off by doing a Grype scan on the container. It returned 16 critical vulnerabilities. Including two vulnerabilities marked KEV (Known Exploited Vulnerabilities).
 
 <img width="797" height="110" alt="image" src="Images/image4.png" />
 
