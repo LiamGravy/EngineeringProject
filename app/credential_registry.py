@@ -54,7 +54,7 @@ def create_credential(name, expiry_date, username):
     access_tracking(credential, "created", username, None, new_hash)
     credential_database.save_credential(credential)
     logs.logging.info(f"Credential {name!r} created by {username!r}")
-    #Returns the new value so it can be shown to the user once
+    #Returns the new value so it can be shown
     return new_value
 
 def rotate_credential(name, username):
@@ -85,12 +85,11 @@ def rotate_credential(name, username):
     #Save it
     credential_database.save_credential(credential)
     logs.logging.info(f"Credential {name!r} rotated by {username!r}")
-    #Returns the new value so it can be shown to the user once
+    #Returns the new value so it can be shown
     return new_value
 
 def revoke_credential(name, username):
     #Revokes credential
-
     
     if not credential_exists(name):
         logs.logging.warning(f"User {username!r} tried to revoke unknown credential {name[:64]!r}")

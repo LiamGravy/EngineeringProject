@@ -164,7 +164,7 @@ def tracker_page():
 
     return render_template('tracker.html', username=session['admin'], registry=credential_registry.get_sorted_credentials(), revoked=credential_registry.get_sorted_credentials("revoked"))
 
-#Shows a new credential value once on its own page
+#Shows a new credential value
 def show_secret_once(name, secret, action):
     #no-store tells the browser not to save a copy of the page
     response = make_response(render_template('reveal.html', username=session['admin'], name=name, secret=secret, action=action))
