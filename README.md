@@ -61,7 +61,16 @@ With the original app running it was filled with missing or broken functions the
 6. **Dates are sorted incorrectly**: The 5th December 2026 is listed as before the 20th September 2026
 
 ### Testing for security issues
-In order to test compare our work with the original piece of code we received, we did before and after tests using specific vulnerabilities scanners. First we used Grype, and then we used Docker Scout. When the programme was complete we then asked the AI agent Claude to inspect our code and create a STIG compliance report. 
+To assess the security of our given application and identifiy vulnerabilities or malicious code we used several automated tools along with manual code review.
+
+The tools we used:
+1. **Grype**: Grype is a tool that scans the docker containers we are using for known CVEs within the containers packages and libraries. We chose this tool because it is fast, open source and categories the vulnerabilities from CRITICAL to LOW making it easy to focus on the important vulnerabilites first.
+2. **Docker Inspect + JQ**: Docker Inspect with JQ displays the configuration of the container, allowing us to see what permissions or users it runs as. This allows us to identify configuration issues such as containers running with root access when it is not strictly necessary
+3. **Claude AI generated STIG Assessement**: Following advice from the module leader, we prompted Claude Sonnet to read through the given application and check every CAT 1 rule in the Application Security and Development and Web Server SRG stigs and to generate a report. Allowing us to quickly identify major problems within the code. We checked the report with manual code review agaisnt the STIG checklists
+4. !!!!!!!!!!!!!!! NEED TO RUN NETWORK SCAN TOOLS!!!!!!!!!!!!!!!!!!!!
+   !!!!!!!!!!!!!!! As one of the vulnerabilities is being able to use NMAP to inject the X-admin header and gain admin access !!!!!!!!!!!!!!
+   
+
 #### Grype and Docker Containers
 ##### Flask
 After getting the initial flask container to run, we tested it with the vulnerability scanner 'grype'. It returned 708 critical errors. 
