@@ -48,7 +48,7 @@ Original/
 ### Running the Original
 Once the orignal application ran it loaded the following web page
 
-<img width="416" height="243" alt="image" src="https://github.com/user-attachments/assets/1ad99187-f5ce-4b5e-95d5-8b6ad20e41d8" />
+<img width="416" height="243" alt="image" src="Images/image1.png" />
 
 ### Missing and broken functionality
 With the original app running it was filled with missing or broken functions they are listed below
@@ -65,7 +65,7 @@ In order to test compare our work with the original piece of code we received, w
 ##### Flask
 After getting the initial flask container to run, we tested it with the vulnerability scanner 'grype'. It returned 708 critical errors. 
 
-<img width="789" height="60" alt="image" src="https://github.com/user-attachments/assets/207ccb61-a989-4794-9049-182895b4f15b" />
+<img width="789" height="60" alt="image" src="Images/image2.png" />
 
 We then added the line into the flask_dockerfile
 ```
@@ -73,12 +73,12 @@ RUN apt-get update && apt-get upgrade -y
 ```
 This allowed flask to update and upgrade existing packages. This resolved every single critical vulnerability that grype was able to find. The remaining vulnerabilities were either marked as (won't fix) meaning the package maintainers have decided not to backport fixes to this release, so doing standard OS package updates and upgrades won't resolve them. Or, after performing a risk analysis on the remaining vulnerabilities, they did not pose a risk to our flask-application.
 
-<img width="789" height="60" alt="image" src="https://github.com/user-attachments/assets/0f603f33-970c-4a9a-b0a1-694ea8c55c68" />
+<img width="789" height="60" alt="image" src="Images/image3.png" />
 
 ##### NGINX
 After we got NGINX to run, we started off by doing a Grype scan on the container. It returned 16 critical vulnerabilities. Including two vulnerabilities marked KEV (Known Exploited Vulnerabilities).
 
-<img width="797" height="110" alt="image" src="https://github.com/user-attachments/assets/9e9e18d5-959f-469e-abc5-f58264bd4bae" />
+<img width="797" height="110" alt="image" src="Images/image4.png" />
 
 We then added the line below into the NGINX Dockerfile
 ```
@@ -87,7 +87,7 @@ RUN apk upgrade --no-cache
 
 This allowed NGINX to upgrade all installed Alpine Linux OS packages We did --no-cache to help keep the docker image smaller. Doing this, resolved every single critical vulnerability that grype originally able to find. The remaining 4 vulnerabilities, are only of medium severity and showed no way to fix them.
 
-<img width="568" height="50" alt="image" src="https://github.com/user-attachments/assets/69946e04-7f1d-4e5a-bdcb-61a58784bc60" />
+<img width="568" height="50" alt="image" src="Images/image5.png" />
 
 After running
 ```
@@ -95,13 +95,13 @@ sudo docker compose build --pull
 ```
 We were able to reduce the total vulnerabilities to 3, as it pulled a newer version of NGINX.
 
-<img width="604" height="57" alt="image" src="https://github.com/user-attachments/assets/44c0c8fc-36b9-4593-8716-2fb2958f02b2" />
+<img width="604" height="57" alt="image" src="Images/image6.png" />
 
 
 ##### CouchDB
 After we got NGINX and Flask to work together we needed a database to store the credentials and keys. So, we used CouchDB. When initially scanning the container grype returned 16 critical vulnerabilities.
 
-<img width="715" height="63" alt="image" src="https://github.com/user-attachments/assets/e40c7960-7c12-46ad-aecc-881518761fa5" />
+<img width="715" height="63" alt="image" src="Images/image7.png" />
 
 We then added the line below into the CouchDB Dockerfile. We ran as root to perform a system update and upgrade. It was only root whilst building the container. Whilst the container was running it was running as a standard user
 ```
@@ -109,7 +109,7 @@ USER root
 RUN apt-get update && apt-get upgrade -y
 ```
 Whilst this did not fix the critical vulnerabilities it is still good to have to help keep the system up-to-date. The critical vulnerabilities below are all unable to be fixed as the package maintainers have decided not to backport fixes to this release, so doing standard OS package updates and upgrades won't resolve them.
-<img width="1138" height="270" alt="image" src="https://github.com/user-attachments/assets/726517aa-c5c4-4bc9-9662-e5a7e77af9ad" />
+<img width="1138" height="270" alt="image" src="Images/image8.png" />
 
 #### Docker inspect + jq
 We then decided to test our application using docker inspect + jq (JSON Query). This is going to allow us to interrogate low-level image metadata, environment variables, entrypoints and root filesystem layers. Because docker inspect dumps it as a JSON document, we are using jq to to filter through the metadata.
