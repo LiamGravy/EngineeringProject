@@ -1,13 +1,13 @@
 # Credential Rotation and Tracker (Application One)
 
-### The Assignment Brief
+## The Assignment Brief
 
 We were tasked to work as cyber security engineers for Company X to build on an existing browser based internal tool to track and rotate API keys and TLS certificates before they expire. 
 With the requirements:
 
-# Requirements
+### Requirements
 
-1. Credential (API and Certificate) rotation, generation and lifecycle tracking must comply with the **Application Security and Development STIG** and the **Web Server STIG**
+1. Credential (API and Certificate) rotation, generation and lifecycle tracking must comply with the **Application Security and Development STIG** and the **Web Server SRG**
 ---
 2. Logging must comply with the **Application Security and Development STIG**
 ---
@@ -21,9 +21,9 @@ With the requirements:
 ---
 7. We must use the **NGINX Ingress Controller** but we may change anything else
 
-### The Initial Application
+## The Initial Application
 
-#### Structure
+### Structure
 ```
 Original/
 ---docker-compose.yml
@@ -37,13 +37,13 @@ Original/
    ---revoke.html
 ```
 ### Starting the Original
-### Initial Crashes
-1. Running `docker compose up` failed due to a bug in the **flask_dockerfile** with `CMD ["python", "app.py", Debug=True]`
+#### Initial Crashes
+1. Running `docker compose up` failed due to a bug in the **flask_dockerfile** with `CMD ["python", "app.py", Debug=On]`
 2. NGINX crashes, exiting immediately as the TLS/SSL code was commented out within the **nginx.conf** file
 
-### Initial Crash Solutions
+#### Initial Crash Solutions
 1. We removed the "Debug=True" line from the **flask_dockerfile** as it was causing the crash due to not being within quotes. It also was never used by the application and so we deleted it, fixing the issue 
-2. We uncommented the TLS/SSL code allowing NGINX to start, with warnings due to `no cipher match` associated with the algorithms: `TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256, TLS_AES_128_GCM_SHA256` as the `ssl_ciphers` config flag sets TLS 1.2 ciphers and all of the ciphers listed are for TLS 1.3
+2. We uncommented the TLS/SSL code however this crashed with error `no cipher match` associated with the algorithms: `TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256, TLS_AES_128_GCM_SHA256` as the `ssl_ciphers` config flag sets TLS 1.2 ciphers and all of the ciphers listed are for TLS 1.3 so to temporarily fix this we added a TLS1.2 cipher so NGINX would start. This will be removed in the final app, this just allows us to test the original.  
 
 ### Running the Original
 Once the orignal application ran it loaded the following web page
@@ -60,7 +60,7 @@ After fixing the initial issues we found the running app was filled with missing
 5. **The credentials are hardcoded**: The credentials are hardcoded in `flask_app.py` within the `REGISTRY` dictionary, they should be stored so credentials remain even after a reboot
 6. **Dates are sorted incorrectly**: The 5th December 2026 is listed as before the 20th September 2026
 
-### Testing for security issues
+## Testing for security issues (Original Application)
 To assess the security of our given application and identifiy vulnerabilities or malicious code we used several automated tools along with manual code review.
 
 The tools we used:
@@ -72,75 +72,21 @@ The tools we used:
    **Nmap** Nmap is a port scanner, it is used to check which ports and services each container exposes. Along with which TLS versions and ciphers the server accepts. This allows us to check what an external attacker may be able to see or access. We can test exposed ports by using curl to try inject commands and bypass security checks.
 
 
-## Grype and Docker Containers
+### Grype and Docker Containers
 Grype scans the docker containers for vulnerabilities in the libraries and packages within the container and so we ran it across all of the containers in the original application.
-### Flask
+#### Flask
 ```CMD: grype original-flask```
 
 <img width="789" height="60" alt="image" src="Images/image2.png" />
 
-Returned 708 critical errors.
-After checking a few of the most critical vulnerabilies we found that most have been patched in updated libraries. So we decided to update all the libraries with the below command. 
-We then added the update line into the flask_dockerfile
+Returned 708 critical vulnerabilities with all due to outdated and unpatched libraries. 
 
-```RUN apt-get update && apt-get upgrade -y```
-
-This allowed flask to update and upgrade existing packages. This resolved all 708 critical vulnerabilies that grype was able to find.
-
-The remaining vulnerabilities were either marked as (won't fix) meaning the package maintainers have decided not to backport fixes, so doing standard package updates and upgrades will not resolve them. Or, after performing a risk analysis, did not pose a risk to our flask app.
-
-```CMD: grype orignal-flask```
-
-<img width="789" height="60" alt="image" src="Images/image3.png" />
-
-### NGINX
+#### NGINX
 ```CMD: grype original-nginx```
 
 <img width="797" height="110" alt="image" src="Images/image4.png" />
 
 Returned 16 critical vulnerabilities, and two vulnerabilities on the KEV (Known Exploited Vulnerabilities) list, meaning they are actively being used by attackers. One of these was critical (`brotli-libs`) and the other was high (`libxslt`).
-As both KEV vulnerabilities had a fix available in a newer package version, we decided to upgrade all of the Alpine Linux packages. We added the below line into the nginx_dockerfile, using `--no-cache` to keep the docker image smaller.
-
-```RUN apk upgrade --no-cache```
-
-This resolved all 16 critical vulnerabilities and both KEV vulnerabilities. The remaining 4 vulnerabilities were all medium severity with no fix available.
-
-```CMD: grype current-nginx```
-
-<img width="568" height="50" alt="image" src="Images/image5.png" />
-
-We then rebuilt the containers with the `--pull` flag, which downloads the newest version of the base NGINX image. As we found that the newer NGINX removed one of the vulnerable packages. 
-
-```CMD: sudo docker compose build --pull```
-
-This reduced the remaining vulnerabilities from 4 to 3, all medium severity with no fix available.
-
-```CMD: grype current-nginx```
-
-<img width="604" height="57" alt="image" src="Images/image6.png" />
-
-### CouchDB
-CouchDB was not part of the original application. We added it so credentials and accounts are kept after a restart, so it was a new container we had to assess.
-
-```CMD: grype current-couchdb```
-
-<img width="715" height="63" alt="image" src="Images/image7.png" />
-
-Returned 16 critical vulnerabilities.
-To keep the container up to date we added the below lines into the couchdb_dockerfile. The update has to run as `root`, but this is only while the image is being built. When the container is running, couchDB runs as `user`
-
-```
-USER root
-RUN apt-get update && apt-get upgrade -y
-```
-
-This did not resolve the critical vulnerabilities. All 16 are in `curl` and `libcurl4t64` and are marked (won't fix), meaning the package maintainers have decided not to backport fixes, so standard package updates will not resolve them.
-
-```CMD: grype current-couchdb```
-
-<img width="1138" height="270" alt="image" src="Images/image8.png" />
-
-After a risk analysis we decided to accept these vulnerabilities. The running CouchDB container does not use curl. Our setup script does, but it runs in a separate short-lived container that only connects to our own CouchDB server inside the Docker network. All 16 have an EPSS score of under 1%, meaning they are very unlikely to be exploited. We will recheck them whenever the CouchDB base image is updated.
 
 ### Docker inspect + jq
 Grype finds known vulnerabilities in packages and libraries. It doesnt check the setup of the containers for this we used `Docker Inspect`, which shows a containers configuration with "JSON Query" allowing us to filter for only the parts we need. We have used it to:
@@ -174,49 +120,6 @@ Using docker inspect on the original Flask container shows us that
     "python",
     "app.py",
     "Debug=On"
-  ],
-  "ExposedPorts": {
-    "5000/tcp": {}
-  }
-}
-```
-</details>
-
-After researching solutions for the problems identified we modified the app with the following fixes:
-1. We created a dedicated user for flask and removed root privileges
-2. Moved to an upto date python version (v3.13.18), this versions end of life is October 2029
-3. Removed the "Debug=On" line as it does nothing
-4. Moved from using the Flask development server to using Gunicorn which communicates over HTTPS meaning that the connection between NGINX and Flask is encrypted
-
-<details>
-<summary>Docker Inspect Output (Flask)</summary>
-
-```
-{
-  "User": "flaskuser",
-  "Env": [
-    "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-    "LANG=C.UTF-8",
-    "GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305",
-    "PYTHON_VERSION=3.13.18",
-    "PYTHON_SHA256=abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68"
-  ],
-  "Entrypoint": null,
-  "Cmd": [
-    "gunicorn",
-    "--bind",
-    "0.0.0.0:5000",
-    "--workers",
-    "1",
-    "--threads",
-    "4",
-    "--certfile",
-    "/certs/flask.crt",
-    "--keyfile",
-    "/certs/flask.key",
-    "--ciphers",
-    "ECDHE-RSA-AES256-GCM-SHA384",
-    "web_app:app"
   ],
   "ExposedPorts": {
     "5000/tcp": {}
@@ -261,116 +164,12 @@ Using docker inspect on the original NGINX container shows us that
 ```
 </details>
 
-After researching solutions for the problems identified we modified the app with the following fixes:
-1. Created a dedicated `nginx` user so NGINX no longer runs as `root` 
-
-<details>
-<summary>Docker Inspect Output (NGINX)</summary>
-
-```
-{
-  "User": "nginx",
-  "Env": [
-    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-    "NGINX_VERSION=1.31.10",
-    "PKG_RELEASE=1",
-    "DYNPKG_RELEASE=1",
-    "NJS_VERSION=1.0.2",
-    "NJS_RELEASE=1",
-    "ACME_VERSION=0.4.2"
-  ],
-  "Entrypoint": [
-    "/docker-entrypoint.sh"
-  ],
-  "Cmd": [
-    "nginx",
-    "-g",
-    "daemon off;"
-  ],
-  "ExposedPorts": {
-    "80/tcp": {}
-  }
-}
-
-```
-</details>
-
-#### CouchDB
-NOTE: CouchDB was not used in original application but is needed to store data in the current project, so we have scanned and performed security assessments against the original image as though it was provided in the originall app. 
-
-
-Using this on the original CouchDB container shows us that
-1. CouchDB is running as a root user.
-2. There are 3 exposed ports `4369`, `5984` and `9100`
-We ran docker ps and found that none of the ports were exposed to the host.
-**LIAM CAN YOU RUN THIS AGAIN WITH AN IMAGE OR SMTH OR THE CODE**
-
-<details>
-<summary>Docker Inspect Output (CouchDB)</summary>
-
-```
-{
-  "User": null,
-  "Env": [
-    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-    "GPG_COUCH_KEY=390EF70BB1EA12B2773962950EE62FB37A00258D",
-    "COUCHDB_VERSION=3.5.3"
-  ],
-  "Entrypoint": [
-    "tini",
-    "--",
-    "/docker-entrypoint.sh"
-  ],
-  "Cmd": [
-    "/opt/couchdb/bin/couchdb"
-  ],
-  "ExposedPorts": {
-    "4369/tcp": {},
-    "5984/tcp": {},
-    "9100/tcp": {}
-  }
-}
-
-```
-</details>
-After researching solutions for the problems identified we modified the app with the following fixes:
-1. Created a user `couchdb` so it no longer runs as `root`
-
-<details>
-<summary>Docker Inspect Output (CouchDB)</summary>
-
-```
-{
-  "User": "couchdb",
-  "Env": [
-    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-    "GPG_COUCH_KEY=390EF70BB1EA12B2773962950EE62FB37A00258D",
-    "COUCHDB_VERSION=3.5.3"
-  ],
-  "Entrypoint": [
-    "tini",
-    "--",
-    "/docker-entrypoint.sh"
-  ],
-  "Cmd": [
-    "/opt/couchdb/bin/couchdb"
-  ],
-  "ExposedPorts": {
-    "4369/tcp": {},
-    "5984/tcp": {},
-    "9100/tcp": {}
-  }
-}
-
-```
-</details>
-
 ### AI assisted STIG Assessment
 Module Leader Dr Majid Mumtaz suggested we ask an ai agent (Claude) to conduct an security assessment of the original and final application agaisnt the relevant stigs the prompt used is as follows:
 Analyse the provided folder "Project 1" it contains a web credential tracking and rotation application you must conduct a security assessement using the category 1 STIGS: "Application Development and Security STIG, Web Server SRG and any other stigs you find relevant". Present the results in a markdown format to be used in a README.md presentation. 
 
 #### The Output
-We reviewed the original code, configuration and images against every CAT I rule in the **ASD STIG** (34) and **Web Server SRG** (6). 12 rules don't apply to this app (SAML, XML, PKI login, etc.) and are left out of the chart.
+Claude reviewed the original code, configuration and images against every CAT I rule in the **ASD STIG** (34) and **Web Server SRG** (6). 12 rules don't apply to this app (SAML, XML, PKI login, etc.) and are left out of the chart.
 
 ```mermaid
 %%{init: {'theme':'base', 'themeVariables': {
@@ -445,12 +244,11 @@ The original failed **13 of the 19 rules that could be tested (68%)**. The other
 ### Nmap Scan
 Grype and Docker Inspect look at the containers, and the AI report looks at the code. Nmap looks at the application from the network by mapping which ports are open and what is running on them.
 
-#### Original Application
 
 We ran the Nmap scan on the docker network using the following command:
 ```CMD: docker run --rm --network original_default instrumentisto/nmap -Pn -sV -p- nginx flask```
 
-#### NGINX 
+#### NGINX
 Below is the Nmap scan report for the NGINX container:
 
 <img alt="Nmap scan of the original NGINX container" src="Images/nmapNginxO.png" />
@@ -465,37 +263,39 @@ Below is the Nmap scan report for the Flask container:
 <img alt="Nmap scan of the original Flask container" src="Images/nmapFlaskO.png" />
 
 This shows is that:
-1. Flask only has port `5000` open using `http`. This means everything NGINX passes to Flask, including credential names and values, is sent unencrypted inside the network and is a massive vulnerability
+1. Flask only has port `5000` open using `http`. This means everything NGINX passes to Flask, including credential names, expiry dates and the X-Admin header is sent unencrypted inside the network and is a massive vulnerability
 2. Flask is running `Werkzeug httpd 3.0.6`, which is Flask's development server on `Python 3.8.20` which is end of life and needs updating (we also found this with docker inspect)
 
 
-### The Final Application
+## The Final Application
 Our final application design is considerably different to the original as we opted to rebuild the app from scratch due to the number of stig vulnerabilities, lack of functionality and to better understand how the program operates if built from ground up.
 
 We restructured the app into a modular design where each element was seperated into its own file to help make the code cleaner and much easier to read and understand.
 
 We also added all the features that the orignal stig report noted, which in turn exposed the program to more STIG rules we had to meet so those were also met. 
 
-#### Added Features
+### Added Features
 
-1. **Login** Added a login feature for an admin account with username and password (16+ characters, hashed using FIPS approved PBKDF2-SHA256)
-2. **Multi-Factor Authentication** Added MFA with Authenticator App (TOTP) support or a 6 digit email verification code
-3. **Account Lockout** Accounts get locked for 15 minutes after 3 failed login attempts (in line with STIG compliance)
-4. **Sessions** Added Flask Sessions, to only allow authenticated access for 5 minutes after login, and to revoke access after a logout
-5. **Create Credentials** Added the ability to create a Credential with validation checks
-6. **Rotate Credentials** Fixed the rotate credential button, generates a new random value and expiry is set to 1 year from rotate date
-7. **Revoke Credentials** Added the ability to revoke a credential, which deletes its value and moves it to a revoked list
-8. **Expiry Sorting** Fixed the expiry sorting so it sorts by date, soonest first
-9. **Secure Credential Generation** New credentials are 512-bit random values generated by a FIPS approved SSL random number generator
-10. **Credential History** Added a record of every create, rotate and revoke, with the user who did it, when, and a hash of the old and new values
-11. **Database** Added CouchDB so credentials and accounts are kept after a restart, with every record encrypted using FIPS approved AES-256-GCM
-12. **Logging** Added logging, that is displayed in docker logs and stored in log files that are kept for 30 days.
-13. **HTTPS** Web page only accepts HTTPS connections, all HTTP requests are redirected to HTTPS using FIPS-approved TLS 1.2/1.3 ciphers
-14. **Encrypted Internal Communication** Encrypted all internal communication between NGINX, Flask and CouchDB, using certificates from our own certificate authority 
-15. **Gunicorn** Replaced Flask's development server with Gunicorn as it can communicate with Flask over HTTPS
-16. **Non-Root Containers** NGINX, Flask and CouchDB each run as their own user instead of root
-17. **No Secrets** All passwords and keys are stored in a `.env` file that is not uploaded to Git
-18. **New UI** Redesigned the web pages in a GOV.UK style (open source)
+| # | Feature | Description |
+|---|---|---|
+| 1 | **Login** | Added a login feature for an admin account with username and password (16+ characters, hashed using FIPS approved PBKDF2-SHA256) |
+| 2 | **Multi-Factor Authentication** | Added MFA with Authenticator App (TOTP) support or a 6 digit email verification code |
+| 3 | **Account Lockout** | Accounts get locked for 15 minutes after 3 failed login attempts (in line with STIG compliance) |
+| 4 | **Sessions** | Added Flask Sessions, to only allow authenticated access for 5 minutes after login, and to revoke access after a logout |
+| 5 | **Create Credentials** | Added the ability to create a Credential with validation checks |
+| 6 | **Rotate Credentials** | Fixed the rotate credential button, generates a new random value and expiry is set to 1 year from rotate date |
+| 7 | **Revoke Credentials** | Added the ability to revoke a credential, which deletes its value and moves it to a revoked list |
+| 8 | **Expiry Sorting** | Fixed the expiry sorting so it sorts by date, soonest first |
+| 9 | **Secure Credential Generation** | New credentials are 512-bit random values generated by a FIPS approved SSL random number generator (CTR_DRBG) |
+| 10 | **Credential History** | Added a record of every create, rotate and revoke, with the user who did it, when, and a hash of the old and new values |
+| 11 | **Database** | Added CouchDB so credentials and accounts are kept after a restart, with every record encrypted using FIPS approved AES-256-GCM |
+| 12 | **Logging** | Added logging, that is displayed in docker logs and stored in log files that are kept for 30 days. |
+| 13 | **HTTPS** | Web page only accepts HTTPS connections, all HTTP requests are redirected to HTTPS using FIPS-approved TLS 1.2/1.3 ciphers |
+| 14 | **Encrypted Internal Communication** | Encrypted all internal communication between NGINX, Flask and CouchDB, using certificates from our own certificate authority |
+| 15 | **Gunicorn** | Replaced Flask's development server with Gunicorn as it can run Flask over HTTPS |
+| 16 | **Non-Root Containers** | NGINX, Flask and CouchDB each run as their own user instead of root |
+| 17 | **No Secrets in code** | All passwords and keys are stored in a `.env` file that is not uploaded to Git |
+| 18 | **New UI** | Redesigned the web pages in a GOV.UK style (open source) |
 
 ### Structure
 ```
@@ -541,3 +341,228 @@ Final/
    ---nginx.crt
    ---nginx.key
 ```
+
+
+## Testing for security issues (Final Application)
+
+### Grype and Docker Containers
+#### Flask
+After checking a few of the most critical vulnerabilies we found that most have been patched in updated libraries. So we decided to update all the libraries with the below command. We also changed our base python image from `python:3.8` to `python:3.13-slim` 
+We then added the update line into the flask_dockerfile
+
+```RUN apt-get update && apt-get upgrade -y```
+
+This allowed flask to update and upgrade existing packages. This resolved all 708 critical vulnerabilies that grype was able to find.
+
+The remaining vulnerabilities were either marked as (won't fix) meaning the package maintainers have decided not to backport fixes, so doing standard package updates and upgrades will not resolve them. Or, after performing a risk analysis, did not pose a risk to our flask app.
+
+```CMD: grype current-flask```
+
+<img width="789" height="60" alt="image" src="Images/image3.png" />
+
+#### NGINX
+As both KEV vulnerabilities had a fix available in a newer package version, we decided to upgrade all of the Alpine Linux packages. We added the below line into the nginx_dockerfile, using `--no-cache` to keep the docker image smaller.
+
+```RUN apk upgrade --no-cache```
+
+This resolved all 16 critical vulnerabilities and both KEV vulnerabilities. The remaining 4 vulnerabilities were all medium severity with no fix available.
+
+```CMD: grype current-nginx```
+
+<img width="568" height="50" alt="image" src="Images/image5.png" />
+
+We then rebuilt the containers with the `--pull` flag, which downloads the newest version of the base NGINX image as we found that the newer NGINX removed one of the vulnerable packages. 
+
+```CMD: sudo docker compose build --pull```
+
+This reduced the remaining vulnerabilities from 4 to 3, all medium severity with no fix available.
+
+```CMD: grype current-nginx```
+
+<img width="604" height="57" alt="image" src="Images/image6.png" />
+
+#### CouchDB
+CouchDB was not part of the original application. We added it so credentials and accounts are kept after a restart, so it was a new container we had to assess.
+
+```CMD: grype current-couchdb```
+
+<img width="715" height="63" alt="image" src="Images/image7.png" />
+
+Returned 16 critical vulnerabilities.
+To keep the container up to date we added the below lines into the couchdb_dockerfile. The update has to run as `root`, but this is only while the image is being built. When the container is running, couchDB runs as `user 5984`
+
+```
+USER root
+RUN apt-get update && apt-get upgrade -y
+```
+
+This did not resolve the critical vulnerabilities. All 16 are in `curl` and `libcurl4t64` and are marked (won't fix), meaning the package maintainers have decided not to backport fixes, so standard package updates will not resolve them.
+
+```CMD: grype current-couchdb```
+
+<img width="1138" height="270" alt="image" src="Images/image8.png" />
+
+After a risk analysis we decided to accept these vulnerabilities. The running CouchDB container does not use curl. Our setup script does, but it runs in a separate short-lived container that only connects to our own CouchDB server inside the Docker network. All 16 have an EPSS score of under 1%, meaning they are very unlikely to be exploited. We will recheck them whenever the CouchDB base image is updated.
+
+### Docker inspect + jq
+#### Flask
+After researching solutions for the problems identified we modified the app with the following fixes:
+1. We created a dedicated user for flask and removed root privileges
+2. Moved to an upto date python version (v3.13.18), this versions end of life is October 2029
+3. Removed the "Debug=On" line as it does nothing
+4. Moved from using the Flask development server to using Gunicorn which communicates over HTTPS meaning that the connection between NGINX and Flask is encrypted
+
+<details>
+<summary>Docker Inspect Output (Flask)</summary>
+
+```
+{
+  "User": "flaskuser",
+  "Env": [
+    "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "LANG=C.UTF-8",
+    "GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305",
+    "PYTHON_VERSION=3.13.18",
+    "PYTHON_SHA256=abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68"
+  ],
+  "Entrypoint": null,
+  "Cmd": [
+    "gunicorn",
+    "--bind",
+    "0.0.0.0:5000",
+    "--workers",
+    "1",
+    "--threads",
+    "4",
+    "--certfile",
+    "/certs/flask.crt",
+    "--keyfile",
+    "/certs/flask.key",
+    "--ciphers",
+    "ECDHE-RSA-AES256-GCM-SHA384",
+    "web_app:app"
+  ],
+  "ExposedPorts": {
+    "5000/tcp": {}
+  }
+}
+```
+</details>
+
+#### NGINX
+After researching solutions for the problems identified we modified the app with the following fixes:
+1. Created a dedicated `nginx` user so NGINX no longer runs as `root` 
+
+<details>
+<summary>Docker Inspect Output (NGINX)</summary>
+
+```
+{
+  "User": "nginx",
+  "Env": [
+    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "NGINX_VERSION=1.31.10",
+    "PKG_RELEASE=1",
+    "DYNPKG_RELEASE=1",
+    "NJS_VERSION=1.0.2",
+    "NJS_RELEASE=1",
+    "ACME_VERSION=0.4.2"
+  ],
+  "Entrypoint": [
+    "/docker-entrypoint.sh"
+  ],
+  "Cmd": [
+    "nginx",
+    "-g",
+    "daemon off;"
+  ],
+  "ExposedPorts": {
+    "80/tcp": {}
+  }
+}
+
+```
+</details>
+
+#### CouchDB
+CouchDB is new to the final application, so we ran the tests against the base couchdb:3 image like we did with the original application 
+
+
+Using Docker Inspect on the default couchdb:3 image shows us that
+1. CouchDB is running as a root user.
+2. There are 3 exposed ports `4369`, `5984` and `9100` 
+
+<details>
+<summary>Docker Inspect Output (CouchDB)</summary>
+
+```
+{
+  "User": null,
+  "Env": [
+    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "GPG_COUCH_KEY=390EF70BB1EA12B2773962950EE62FB37A00258D",
+    "COUCHDB_VERSION=3.5.3"
+  ],
+  "Entrypoint": [
+    "tini",
+    "--",
+    "/docker-entrypoint.sh"
+  ],
+  "Cmd": [
+    "/opt/couchdb/bin/couchdb"
+  ],
+  "ExposedPorts": {
+    "4369/tcp": {},
+    "5984/tcp": {},
+    "9100/tcp": {}
+  }
+}
+
+```
+</details>
+After researching solutions for the problems identified we modified the app with the following fixes:
+1. Created a user `couchdb` so it no longer runs as `root`
+
+<details>
+<summary>Docker Inspect Output (CouchDB)</summary>
+
+```
+{
+  "User": "couchdb",
+  "Env": [
+    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "GPG_COUCH_KEY=390EF70BB1EA12B2773962950EE62FB37A00258D",
+    "COUCHDB_VERSION=3.5.3"
+  ],
+  "Entrypoint": [
+    "tini",
+    "--",
+    "/docker-entrypoint.sh"
+  ],
+  "Cmd": [
+    "/opt/couchdb/bin/couchdb"
+  ],
+  "ExposedPorts": {
+    "4369/tcp": {},
+    "5984/tcp": {},
+    "9100/tcp": {}
+  }
+}
+
+```
+</details>
+
+### Nmap Scan
+**TO DO: Run Nmap on the final application**
+
+### Curl
+**TO DO: Show the X-Admin bypass no longer works**
+
+### Functional and Input Testing
+**TO DO**
+
+### AI assisted STIG Assessment (Final Application)
+**TO DO**
+
+## Evaluation
+**TO DO: Before and after summary, newly introduced issues, accepted risks and timelines**
