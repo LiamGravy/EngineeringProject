@@ -574,6 +574,7 @@ server {
 } 
 ```
 2. NGINX now uses ports above 1024, so it no longer needs root access to run
+3. The NGINX version is now hidden as we added the line `server_tokens off` to the `nginx.conf` file
 
 #### Flask
 Below is the Nmap scan report for the Flask container:
@@ -592,7 +593,6 @@ Below is the Nmap scan report for the new CouchDB container:
 This shows us that:
 1. CouchDB has port `6984` open using HTTPS (`ssl/http`). This is the only port our application uses to connect to the database
 2. CouchDB's default port `5984` is still open using plain `http`. Our application never uses it and it is not published outside the docker network, so we have accepted this as a low risk. It could be closed in the future by limiting it to the container itself
-3. The CouchDB version (`3.5.3`) is displayed on both ports
 
 ### Curl
 **TO DO: Show the X-Admin bypass no longer works**
