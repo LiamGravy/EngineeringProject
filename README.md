@@ -42,7 +42,7 @@ Original/
 2. NGINX crashes, exiting immediately as the TLS/SSL code was commented out within the **nginx.conf** file
 
 #### Initial Crash Solutions
-1. We removed the "Debug=True" line from the **flask_dockerfile** as it was causing the crash due to not being within quotes. It also was never used by the application and so we deleted it, fixing the issue 
+1. We removed the "Debug=On" line from the **flask_dockerfile** as it was causing the crash due to not being within quotes. It also was never used by the application and so we deleted it, fixing the issue 
 2. We uncommented the TLS/SSL code however this crashed with error `no cipher match` associated with the algorithms: `TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256, TLS_AES_128_GCM_SHA256` as the `ssl_ciphers` config flag sets TLS 1.2 ciphers and all of the ciphers listed are for TLS 1.3 so to temporarily fix this we added a TLS1.2 cipher so NGINX would start. This will be removed in the final app, this just allows us to test the original.  
 
 ### Running the Original
