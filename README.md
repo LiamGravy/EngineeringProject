@@ -665,5 +665,160 @@ Create, Logout, and Tracker all return a Status:302 this means a redirect, this 
 ![ffuf Finished](/Images/ffufFinished.png)
 
 
+### AI assisted STIG Assessment
+
+# CAT I Summary: Application Security & Development STIG, Web Server SRG and Database SRG
+
+**System:** Credential Rotation Tracker (Flask/Gunicorn · NGINX · CouchDB · Docker Compose) · commit `329e5c2`  
+**Benchmarks:** ASD STIG V6R5 (30 Sep 2026) · Web Server SRG V4R5 (01 Jul 2026) · Database SRG V4R6 (30 Sep 2026)  
+**Method:** static review of code and configuration, 8 Dec 2026, updated 9 Dec 2026 after the network fix. Full detail is in `STIG_Assessment.md`.
+
+## At a glance
+
+| Benchmark | CAT I rules | ✅ Met | 🟡 Partial | ❌ Not met | 🔵 Accepted | ➖ N/A | 📋 Process |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| ASD STIG | 34 | 21 | 3 | 0 | 1 | 8 | 1 |
+| Web Server SRG | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
+| Database SRG | 11* | 6 | 3 | 0 | 2 | 0 | 0 |
+
+\*The CAT I rules relevant to CouchDB.
+
+![CAT I status](images/cat1_status.png)
+
+Of the applicable, non-accepted CAT I rules, **21 of 24 (ASD)**, **5 of 5 (Web Server)** and **6 of 9 (Database)** are met. **6 CAT I items are open.** All of them can be fixed with code or configuration changes and need no purchases.
+
+## Open CAT I items
+
+| # | Benchmark | Rule | Requirement | Status | Fix effort |
+|--:|---|---|---|---|---|
+| 1 | ASD STIG | V-222432 | Lock after 3 failed logons in 15 min | 🟡 Partial | 1–2 days |
+| 2 | ASD STIG | V-222522 | Uniquely identify and authenticate users | 🟡 Partial | Rename: minutes · multi-user: 1–2 days |
+| 3 | ASD STIG | V-222642 | No embedded authentication data | 🟡 Partial | 1 day |
+| 4 | Database SRG | V-206557 | Transmit only encrypted passwords | 🟡 Partial | 1 day |
+| 5 | Database SRG | V-206555 | Password complexity and lifetime | 🟡 Partial | < 1 hour |
+| 6 | Database SRG | V-206559 | Authorised access to PKI private keys | 🟡 Partial | < 1 hour |
+
+**1. V-222432: Lock after 3 failed logons in 15 min** (🟡 Partial)  
+*Issue:* Lockout counter is an unguarded read-modify-write; parallel logins get more than 3 guesses and unhandled CouchDB 409 conflicts return 500s.  
+*Fix:* Count the attempt *before* verifying the password, retry saves on `ConflictError`, and hold a per-user lock (see F-01 in the full report). Confirm with ~10 parallel bad logins.
+
+**2. V-222522: Uniquely identify and authenticate users** (🟡 Partial)  
+*Issue:* Only one bootstrap account can exist, and it uses a well-known default name, so multiple operators would share it.  
+*Fix:* Rename the app and CouchDB admins to non-default names now; add an admin-only create-user path so each operator has their own account and MFA.
+
+**3. V-222642: No embedded authentication data** (🟡 Partial)  
+*Issue:* No secrets in source or git history, but `.env` holds plaintext passwords and `env_file: .env` puts all of them, including the admin and SMTP passwords, in Flask's environment.  
+*Fix:* Use per-service Compose `secrets:` read from `/run/secrets`, pass Flask only what it needs, bootstrap the admin from a PBKDF2 hash, optionally encrypt the files with sops + age.
+
+**4. V-206557: Transmit only encrypted passwords** (🟡 Partial)  
+*Issue:* The app uses TLS on 6984, but CouchDB's plain HTTP listener on 5984 still accepts Basic auth in cleartext. Since 9 Dec only Flask can reach it.  
+*Fix:* Bind CouchDB to `127.0.0.1` and terminate TLS in a sidecar sharing its network namespace (CouchDB can't turn 5984 off on its own).
+
+**5. V-206555: Password complexity and lifetime** (🟡 Partial)  
+*Issue:* CouchDB enforces no complexity or lifetime. The admin password was strengthened on 9 Dec (all four character classes), but the app account password (`COUCHDB_PASSWORD2`) still has no special character.  
+*Fix:* Give the app account a password with a special character (update it in CouchDB and `.env`), and document a rotation schedule (CouchDB can't enforce it).
+
+**6. V-206559: Authorised access to PKI private keys** (🟡 Partial)  
+*Issue:* couchdb.key's file mode is never set, and the CA private key is unencrypted (`-nodes`) beside the deployment.  
+*Fix:* `chmod 600` all service keys, passphrase-protect the CA key and move it off the deployment host once certificates are issued.
+
+**Web Server SRG:** no open CAT I items. All 5 applicable rules are met (TLS on every hop, encrypted passwords and stored credentials, a random 256-bit session ID, supported NGINX); the sixth, FIPS-validated modules, is an accepted risk.
+
+**Suggested order:** V-206555 / V-206559 / V-222522 rename (minutes each) → V-206557 → V-222642 → V-222432.
+
+**Fixed since the first assessment (9 Dec):** V-222620, web server on a separate segment from the app and DB. The Compose file now uses a `frontend` network (nginx, flask) and an `internal: true` `backend` network (flask, couchdb), which also moved Database SRG V-206564 to Met.
+
+## Accepted CAT I risks
+
+| Rule | Requirement | Why accepted | Compensating control |
+|---|---|---|---|
+| V-222555 | Authenticate to cryptographic modules per policy | Validated crypto modules cost money | FIPS-approved algorithms only (AES-256-GCM, PBKDF2-SHA256, HMAC-SHA256) |
+| V-206390 | FIPS modules for stored data | Validated crypto modules cost money | AES-256-GCM encryption of stored data with an approved algorithm |
+| V-206520 | Integrate with organisation account management | Needs enterprise identity infrastructure | Local accounts with least privilege; app account is member-only |
+| V-206562 | FIPS-validated crypto modules | Validated crypto modules cost money | As above |
+
+## All ASD STIG CAT I rules (34)
+<details>
+
+<summary>Table of Application Security and Development STIG rules </summary>
+| Rule | ID | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| V-222399 | APSC-DV-000190 | WS-Security timestamps | ➖ Not applicable | No SOAP / WS-Security / SAML |
+| V-222400 | APSC-DV-000200 | Verify WS-Security/SAML validity periods | ➖ Not applicable | No SOAP / WS-Security / SAML |
+| V-222403 | APSC-DV-000230 | SAML NotOnOrAfter on SubjectConfirmation | ➖ Not applicable | No SOAP / WS-Security / SAML |
+| V-222404 | APSC-DV-000240 | SAML NotBefore/NotOnOrAfter or OneTimeUse | ➖ Not applicable | No SOAP / WS-Security / SAML |
+| V-222425 | APSC-DV-000460 | Enforce approved authorizations | ✅ Met | Every admin route requires an authenticated session (web_app.py:162, 179, 190, 201); `before_request` re-validates the server-side ID (web_app.py:140-155) |
+| V-222430 | APSC-DV-000510 | Run without excessive account permissions | ✅ Met | Flask (uid 1001), NGINX (nginx) and CouchDB (5984) run non-root; CouchDB app account is member-only |
+| V-222432 | APSC-DV-000530 | Lock after 3 failed logons in 15 min | 🟡 Partial | 3-strike, 15-min lock is implemented (database.py:218-236), but the counter is an unguarded read-modify-write, so parallel requests can fit more than 3 guesses into a window |
+| V-222522 | APSC-DV-001540 | Uniquely identify and authenticate users | 🟡 Partial | Login is per account, but the app can only provision one bootstrap account with a default-style name, so several operators would have to share it |
+| V-222536 | APSC-DV-001680 | Minimum 15-character password | ✅ Met | Passwords of 15 characters or fewer are rejected (database.py:55) |
+| V-222542 | APSC-DV-001740 | Store only cryptographic representations of passwords | ✅ Met | PBKDF2-SHA256, 600,000 iterations, salted (database.py:63), inside an AES-GCM record |
+| V-222543 | APSC-DV-001750 | Transmit only encrypted passwords | ✅ Met | HTTPS to NGINX, TLS to Gunicorn and CouchDB |
+| V-222550 | APSC-DV-001810 | Certification path validation (PKI auth) | ➖ Not applicable | No PKI-based user authentication |
+| V-222551 | APSC-DV-001820 | Authorised access to private keys (PKI auth) | ➖ Not applicable | No PKI-based user authentication (server keys covered by Web SRG V-206389) |
+| V-222554 | APSC-DV-001850 | Obscure password entry | ✅ Met | `type="password"`, show-password toggle disabled (login.html:43) |
+| V-222555 | APSC-DV-001860 | Authenticate to cryptographic modules per policy | 🔵 Accepted risk | Non-validated OpenSSL builds (accepted) |
+| V-222577 | APSC-DV-002230 | Do not expose session IDs | ✅ Met | Cookie only, TLS-only, HttpOnly, never logged or put in URLs |
+| V-222578 | APSC-DV-002240 | Destroy session ID at logoff / browser close | ✅ Met | Server-side ID nulled and cookie cleared (web_app.py:251-254); non-persistent cookie |
+| V-222585 | APSC-DV-002310 | Fail to a secure state | ✅ Met | DB connection failure aborts start-up (database.py:41-45); decrypt/DB errors give 500s, never access |
+| V-222588 | APSC-DV-002340 | Prevent unauthorised modification at rest | ✅ Met | GCM tag with the document ID as associated data |
+| V-222589 | APSC-DV-002350 | Appropriate cryptography for stored data | ✅ Met | AES-256-GCM, 256-bit key, random 96-bit nonces |
+| V-222596 | APSC-DV-002440 | Protect transmitted information | ✅ Met | TLS on every hop (NGINX, Gunicorn, CouchDB) |
+| V-222601 | APSC-DV-002485 | No sensitive data in hidden fields | ✅ Met | Only the 2FA method name is hidden (2fa.html:55) |
+| V-222602 | APSC-DV-002490 | Protect against XSS | ✅ Met | Jinja2 autoescaping; strict name regex; no `safe` filter (CSP still recommended) |
+| V-222604 | APSC-DV-002510 | Protect against command injection | ✅ Met | No shell or OS calls |
+| V-222607 | APSC-DV-002540 | No SQL injection | ✅ Met | No SQL; CouchDB keys are HMAC digests |
+| V-222608 | APSC-DV-002550 | No XML attacks | ➖ Not applicable | No XML |
+| V-222609 | APSC-DV-002560 | No input-handling vulnerabilities | ✅ Met | No unsafe deserialisation; only authenticated-decrypted JSON is parsed |
+| V-222612 | APSC-DV-002590 | No overflow attacks | ✅ Met | Memory-safe runtime; 16 KB request cap |
+| V-222620 | APSC-DV-002890 | Web server on a separate segment from app and DB | ✅ Met | Fixed 9 Dec: `frontend` (nginx, flask) and `internal: true` `backend` (flask, couchdb) networks |
+| V-222642 | APSC-DV-003110 | No embedded authentication data | 🟡 Partial | No secrets in source or in git history (87 commits checked), but passwords sit in plaintext in `.env`, and the whole file, including the app-admin and SMTP passwords, is loaded into the Flask container's environment for its lifetime (docker-compose.yml:3-4) |
+| V-222643 | APSC-DV-003120 | Mark sensitive or classified output | ➖ Not applicable | No marking requirement defined |
+| V-222658 | APSC-DV-003240 | Supported products only | ✅ Met | Python 3.13, CouchDB 3.5.3, current NGINX and Flask |
+| V-222659 | APSC-DV-003250 | Decommission when unsupported | 📋 Process / docs | Process |
+| V-222662 | APSC-DV-003280 | Change default passwords | ✅ Met | All passwords come from `.env`; CouchDB admin is supplied as a PBKDF2 hash |
+</details>
+
+## All Web Server SRG CAT I rules (6)
+
+<details>
+
+<summary>Table of Web Server SRG rules </summary>
+
+| Rule | ID | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| V-206387 | SRG-APP-000172-WSR-000104 | Encrypt passwords in transit | ✅ Met | HTTPS only for the login form; port 80 only redirects |
+| V-206390 | SRG-APP-000179-WSR-000110 | FIPS modules for stored data | 🔵 Accepted risk | Non-validated modules (accepted) |
+| V-206399 | SRG-APP-000224-WSR-000135 | Session IDs from an approved RNG | ✅ Met | OpenSSL DRBG (`ssl.RAND_bytes`); module validation accepted |
+| V-206431 | SRG-APP-000429-WSR-000113 | Encrypt stored user IDs and passwords | ✅ Met | Usernames HMAC'd, records AES-GCM encrypted (database.py:48-114) |
+| V-206434 | SRG-APP-000439-WSR-000151 | Encrypt transmitted data with TLS | ✅ Met | TLS on every hop |
+| V-279029 | SRG-APP-001035-WSR-000340 | Vendor-supported version | ✅ Met | Current `nginx:alpine` |
+</details>
+
+## Database SRG CAT I rules (11)
+
+<details>
+
+<summary>Table of Database SRG Cat 1 Rules </summary>
+
+
+| Rule | ID | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| V-206556 | SRG-APP-000171-DB-000074 | Store passwords as salted one-way hashes | ✅ Met | CouchDB forced to PBKDF2-SHA256 (couchdb_dockerfile:16-18); admin supplied pre-hashed |
+| V-206557 | SRG-APP-000172-DB-000075 | Transmit only encrypted passwords | 🟡 Partial | The app uses TLS on 6984, but the plaintext 5984 listener still accepts Basic auth; since 9 Dec only Flask (back-end network) can reach it |
+| V-206521 | SRG-APP-000033-DB-000084 | Enforce approved logical access | ✅ Met | App account is a member of `users` and `credentials` only (couch-setup.sh:61-68) |
+| V-206520 | SRG-APP-000023-DB-000001 | Integrate with organisation account management | 🔵 Accepted risk | Needs enterprise identity infrastructure |
+| V-206555 | SRG-APP-000164-DB-000401 | Password complexity and lifetime | 🟡 Partial | Updated 9 Dec: CouchDB admin password now has all four character classes (21 chars); the app account password still has no special character, and CouchDB enforces no complexity or lifetime |
+| V-206559 | SRG-APP-000176-DB-000068 | Authorised access to PKI private keys | 🟡 Partial | couchdb.key owned by uid 5984 but its mode is never set; CA key unencrypted on the host |
+| V-206562 | SRG-APP-000179-DB-000114 | FIPS-validated crypto modules | 🔵 Accepted risk | Erlang/OpenSSL not validated (accepted) |
+| V-206570 | SRG-APP-000231-DB-000154 | Protect data at rest | ✅ Met | Application-level AES-256-GCM |
+| V-206604 | SRG-APP-000428-DB-000386 | Crypto against modification at rest | ✅ Met | GCM authentication tag |
+| V-206605 | SRG-APP-000429-DB-000387 | Crypto against disclosure at rest | ✅ Met | AES-256-GCM |
+| V-206545 | SRG-APP-000133-DB-000198 | Restrict the DBMS installation account | ✅ Met | Image-managed; runs as the `couchdb` user |
+
+*Rule titles are paraphrased. Check the exact wording in DISA's STIG Viewer before submitting a checklist.*
+
+ </details> 
+
 ## Evaluation
 **TO DO: Before and after summary, newly introduced issues, accepted risks and timelines**
