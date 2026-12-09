@@ -92,6 +92,7 @@ Grype finds known vulnerabilities in packages and libraries. It doesnt check the
 2. What software versions it is using
 3. Its starting commands
 4. What ports it exposes
+
 This allowed us to find configuration problems like containers running with root access. 
 #### Flask
 Using docker inspect on the original Flask container shows us that
