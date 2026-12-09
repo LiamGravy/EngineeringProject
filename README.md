@@ -748,6 +748,7 @@ Of the applicable, non-accepted CAT I rules, **21 of 24 (ASD)**, **5 of 5 (Web S
 <details>
 
 <summary>Table of Application Security and Development STIG rules </summary>
+
 | Rule | ID | Requirement | Status | Evidence |
 |---|---|---|---|---|
 | V-222399 | APSC-DV-000190 | WS-Security timestamps | ➖ Not applicable | No SOAP / WS-Security / SAML |
@@ -784,6 +785,7 @@ Of the applicable, non-accepted CAT I rules, **21 of 24 (ASD)**, **5 of 5 (Web S
 | V-222658 | APSC-DV-003240 | Supported products only | ✅ Met | Python 3.13, CouchDB 3.5.3, current NGINX and Flask |
 | V-222659 | APSC-DV-003250 | Decommission when unsupported | 📋 Process / docs | Process |
 | V-222662 | APSC-DV-003280 | Change default passwords | ✅ Met | All passwords come from `.env`; CouchDB admin is supplied as a PBKDF2 hash |
+
 </details>
 
 ## All Web Server SRG CAT I rules (6)
