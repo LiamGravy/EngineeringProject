@@ -67,13 +67,11 @@ The tools we used:
 1. **Grype**: Grype is a tool that scans docker containers for known CVEs within the containers packages and libraries. We chose this tool because it is fast, open source and categorises the vulnerabilities from CRITICAL to LOW making it easy to identify the important vulnerabilites.
 2. **Docker Inspect**: Docker Inspect  displays the configuration of a container, allowing us to see what permissions it has or what user it runs as. This allows us to identify configuration issues such as containers running with root access when it is not strictly necessary
 3. **Claude AI generated STIG Assessement**: Following advice from the module leader, we prompted Claude Opus 5.5 to read through the given application and check every CAT 1 rule in the Application Security and Development and Web Server SRG stigs and to generate a report. Allowing us to quickly identify major problems within the code. We checked the report with manual code review agaisnt the STIG checklists
-4. !!!!!!!!!!!!!!! NEED TO RUN NETWORK SCAN TOOLS!!!!!!!!!!!!!!!!!!!!
-   !!!!!!!!!!!!!!! As one of the vulnerabilities is being able to use NMAP and curl to inject the X-admin header and gain admin access !!!!!!!!!!!!!!
-   **Nmap** Nmap is a port scanner, it is used to check which ports and services each container exposes. Along with which TLS versions and ciphers the server accepts. This allows us to check what an external attacker may be able to see or access. We can test exposed ports by using curl to try inject commands and bypass security checks.
-
+4. **Nmap** Nmap is a port scanner, it is used to check which ports and services each container exposes. Along with which TLS versions and ciphers the server accepts. This allows us to check what an external attacker may be able to see or access. We can test exposed ports by using curl to try inject commands and bypass security checks.
+5. **FFUF** Fuzzing is an automated software testing technique that feeds a program unexpected, malformed or random inputs to find crashes, bugs and security weaknesses using Seclists 
 
 ### Grype and Docker Containers
-Grype scans the docker containers for vulnerabilities in the libraries and packages within the container and so we ran it across all of the containers in the original application.
+Grype scans libraries and packages from within the docker container, we ran it across all of the containers in the original application.
 #### Flask
 ```CMD: grype original-flask```
 
