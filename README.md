@@ -813,7 +813,7 @@ Of the applicable, non-accepted CAT I rules, **21 of 24 (ASD)**, **5 of 5 (Web S
 | V-206605 | SRG-APP-000429-DB-000387 | Crypto against disclosure at rest | ✅ Met | AES-256-GCM |
 | V-206545 | SRG-APP-000133-DB-000198 | Restrict the DBMS installation account | ✅ Met | Image-managed; runs as the `couchdb` user |
 
-*Rule titles are paraphrased. Check the exact wording in DISA's STIG Viewer before submitting a checklist.*
+*Rule titles are paraphrased. Check the exact wording in DISA's STIG Viewer before submitting a checklist. *
 
  </details> 
 
