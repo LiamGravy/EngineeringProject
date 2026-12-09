@@ -14,6 +14,9 @@ services:
       - flask_logs:/app/logs
     expose:
       - "5000"
+    networks:
+      - frontend
+      - backend
     depends_on:
       couchdb-setup:
         condition: service_completed_successfully
@@ -30,6 +33,8 @@ services:
     ports:
       - "80:8080"
       - "443:8443"
+    networks:
+      - frontend
     depends_on:
       - flask
 
@@ -46,6 +51,8 @@ services:
       - ./certs/couchdb.crt:/certs/couchdb.crt:ro
       - ./certs/couchdb.key:/certs/couchdb.key:ro
     restart: unless-stopped
+    networks:
+      - backend
 
   couchdb-setup: #AI GENERATED SET UP FOR PERMISSIONS remove before submission
     image: couchdb:3
@@ -62,6 +69,8 @@ services:
       - ./certs/ca.crt:/certs/ca.crt:ro
     depends_on:
       - couchdb
+    networks:
+      - backend
 
 volumes:
   flask_logs:
@@ -70,3 +79,8 @@ volumes:
   couchdb_data:
     external: true
     name: app_credentials
+
+networks:
+  frontend: {}
+  backend:
+    internal: true

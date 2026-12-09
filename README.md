@@ -627,7 +627,7 @@ We fixed the issue, by removing X-Admin altogether. Instead we swapped to a sess
 Finished Application
 When we finished the application, we ran the same commands as above
 
-![Curl Tests on Finished](/Images/curlfinishedboth)
+![Curl Tests on Finished](/Images/curlfinishedboth.png)
 
 As you can see in both instances it redirects us back to the login page, which is the result we want.
 
