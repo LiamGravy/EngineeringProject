@@ -602,9 +602,13 @@ We used this line in a terminal
 curl -k -i -X POST -H "X-Admin: true" https://127.0.0.1/rotate/payments-api-key
 
 curl = the name of the package
+
 -k = This skips TLS/SSL certificate verification so curl does not fail on the self signed certificates
+
 -i = This just includes the headers, the HTTP response headers like 200 etc.
+
 -X POST = This is the HTTP method. Curl defaults to GET. So this forces it to send a POST instead.
+
 -H “X-Admin: true” = This is a custom HTTP header, even though we should not be able to, we have told Flask we are admin.
 
 #### The Testing
@@ -642,9 +646,13 @@ Below is the line of code we used. This command runs ffuf to test hundreds of co
 ffuf -k -ac -u https://127.0.0.1/FUZZ -w /usr/share/seclists/Discovery/Web-Content/common.txt
 
 ffuf = This is the package itself
+
 -k = This allows connections to HTTPS targets with self-signed certificates
+
 -ac = This means auto calibrate, it sends a few baseline requests first, detects what a standard “not found” looks like and then filters out the matching noise.
+
 -u = This is the target URL, the uppercase FFUF is placeholder, ffuf will replaces FFUF with the words in the wordlist.
+
 -w = This is pointing to the wordlist, I am using the package seclists as it contains a large number of wordlists for me to use. More specifically common.txt as this contains about 4700 common directory and filenames used to discover routes.
 
 #### The Testing
@@ -819,5 +827,3 @@ Of the applicable, non-accepted CAT I rules, **21 of 24 (ASD)**, **5 of 5 (Web S
 
  </details> 
 
-## Evaluation
-**TO DO: Before and after summary, newly introduced issues, accepted risks and timelines**
