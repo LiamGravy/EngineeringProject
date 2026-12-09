@@ -683,7 +683,7 @@ Create, Logout, and Tracker all return a Status:302 this means a redirect, this 
 
 \*The CAT I rules relevant to CouchDB.
 
-![CAT I status](images/cat1_status.png)
+![CAT I status](Images/cat1_status.png)
 
 Of the applicable, non-accepted CAT I rules, **21 of 24 (ASD)**, **5 of 5 (Web Server)** and **6 of 9 (Database)** are met. **6 CAT I items are open.** All of them can be fixed with code or configuration changes and need no purchases.
 
