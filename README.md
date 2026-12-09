@@ -618,13 +618,6 @@ This is the response we want, Admin Access is required.
 Afterwards I tested the Original application with the header.
 ![Curl With Header](/Images/curloriginalwithheader.png)
 
-<<<<<<< HEAD
-This is not the result we want, it allows anyone to be admin and make changes to the keys.
-
-##### Finished Application
-Then we tested the Finished Application
-
-=======
 This is not the result we want, it allows anyone to be admin and rotate the credentials.
 
 ##### How did we fix it?
@@ -637,7 +630,6 @@ When we finished the application, we ran the same commands as above
 ![Curl Tests on Finished](/Images/curlfinishedboth)
 
 As you can see in both instances it redirects us back to the login page, which is the result we want.
->>>>>>> f9ee480e5cccaed8c960ec5affbdb0e88b4d275a
 
 
 ### Fuzzing Input Testing
