@@ -595,7 +595,42 @@ This shows us that:
 2. CouchDB's default port `5984` is still open using plain `http`. Our application never uses it and it is not published outside the docker network, so we have accepted this as a low risk. It could be closed in the future by limiting it to the container itself
 
 ### Curl
-**TO DO: Show the X-Admin bypass no longer works**
+#### What is Curl?
+Curl (Client URL, cURL) is a command line tool for transferring data to and from servers using URLs. It lets you communicate with a server and lets you specify the data you want to send.
+
+#### How we did it
+We used this line in a terminal
+curl -k -i -X POST -H "X-Admin: true" https://127.0.0.1/rotate/payments-api-key
+
+curl = the name of the package
+-k = This skips TLS/SSL certificate verification so curl does not fail on the self signed certificates
+-i = This just includes the headers, the HTTP response headers like 200 etc.
+-X POST = This is the HTTP method. Curl defaults to GET. So this forces it to send a POST instead.
+-H “X-Admin: true” = This is a custom HTTP header, even though we should not be able to, we have told Flask we are admin.
+
+#### The Testing
+##### Original Application
+We tested the original application with the command above, with and without the -H “X-Admin: true”
+Without -H “X-Admin: true”
+![Curl without Header](/Images/curloriginalnoheader.png)
+This is the response we want, Admin Access is required.
+
+Afterwards I tested the Original application with the header.
+![Curl With Header](/Images/curloriginalwithheader.png)
+
+This is not the result we want, it allows anyone to be admin and rotate the credentials.
+
+##### How did we fix it?
+We fixed the issue, by removing X-Admin altogether. Instead we swapped to a session cookie. You get a session cookie based on the use you are logged in as, if you are a user that has permission you are allowed to access the pages. Otherwise it just redirects you back to login. We use a secret key, so you can't just fake a session cookie to gain access.
+
+#####
+Finished Application
+When we finished the application, we ran the same commands as above
+
+![Curl Tests on Finished](/Images/curlfinishedboth)
+
+As you can see in both instances it redirects us back to the login page, which is the result we want.
+
 
 ### Fuzzing Input Testing
 #### What is Fuzzing?
