@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, session
+from flask import Flask, render_template, request, redirect, url_for, session, make_response
 import database, logs, MFA, credential_registry
 from werkzeug.middleware.proxy_fix import ProxyFix
 import datetime, time, os, secrets, re, base64
@@ -164,15 +164,25 @@ def tracker_page():
 
     return render_template('tracker.html', username=session['admin'], registry=credential_registry.get_sorted_credentials(), revoked=credential_registry.get_sorted_credentials("revoked"))
 
+#Shows a new credential value
+def show_secret_once(name, secret, action):
+    #no-store tells the browser not to save a copy of the page
+    response = make_response(render_template('reveal.html', username=session['admin'], name=name, secret=secret, action=action))
+    response.headers["Cache-Control"] = "no-store"
+    #Logs that the value was shown, never the value itself
+    logs.logging.info(f"New value for credential {name!r} shown to {session['admin']!r}")
+    return response
+
 #Rotates a credential 
 @app.route('/rotate/<name>', methods=['POST'])
 def rotate(name):
     if 'admin' not in session:
         return redirect(url_for('login_page'))
 
-    if not credential_registry.rotate_credential(name, session['admin']):
+    secret = credential_registry.rotate_credential(name, session['admin'])
+    if not secret:
         return "Unknown credential.", 404
-    return redirect(url_for('tracker_page'))
+    return show_secret_once(name, secret, "rotated")
 
 #Revokes a credential
 @app.route('/revoke/<name>', methods=['POST'])
@@ -227,9 +237,10 @@ def create_credential():
                           "Expiration date cannot be more than 1 year in the future.")
 
         #Fails if the name is already taken (credential_registry logs this one itself)
-        if not credential_registry.create_credential(name, expires_date, session['admin']):
+        secret = credential_registry.create_credential(name, expires_date, session['admin'])
+        if not secret:
             return render_template('create.html', username=session['admin'], error="Credential name already exists.", name=name, expires=expires), 400
-        return redirect(url_for('tracker_page'))
+        return show_secret_once(name, secret, "created")
 
     return render_template('create.html', username=session['admin'])
 

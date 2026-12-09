@@ -1,4 +1,4 @@
-import time, pyotp, qrcode, database, email, smtplib, logs, secrets, io, base64, os, ssl, hmac, hashlib
+import time, pyotp, qrcode, database, email, smtplib, logs, io, base64, os, ssl, hmac, hashlib
 from email.message import EmailMessage
 
 
@@ -65,9 +65,9 @@ def email_2fa(username):
         logs.logging.warning(f"User {username} sending email codes too quickly")
         return False
         
-    #Create a random 6 digit code the f string and :06d pads it if its less than 6 digits, 
-    #Then stores the hash of it in the database with the expiry time
-    code = f"{secrets.randbelow(1000000):06d}"
+    #Creates a random 6 digit code, stores the hash of it in the database with the expiry time
+    #Uses the FIPS RNG to generate random bytes, converts them to an int, Takes mod so num is between 0-999999, then pads to 6 digits if needed
+    code = f"{int.from_bytes(database.generate_FIPS_random(8), 'big') % 1000000:06d}"
     database.store_email_code(username, generate_email_hash(username, code), time.time() + 300)
 
 
