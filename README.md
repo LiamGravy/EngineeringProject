@@ -696,15 +696,6 @@ Of the applicable, non-accepted CAT I rules, **21 of 24 (ASD)**, **5 of 5 (Web S
 
 ## Open CAT I items
 
-| # | Benchmark | Rule | Requirement | Status | Fix effort |
-|--:|---|---|---|---|---|
-| 1 | ASD STIG | V-222432 | Lock after 3 failed logons in 15 min | 🟡 Partial | 1–2 days |
-| 2 | ASD STIG | V-222522 | Uniquely identify and authenticate users | 🟡 Partial | Rename: minutes · multi-user: 1–2 days |
-| 3 | ASD STIG | V-222642 | No embedded authentication data | 🟡 Partial | 1 day |
-| 4 | Database SRG | V-206557 | Transmit only encrypted passwords | 🟡 Partial | 1 day |
-| 5 | Database SRG | V-206555 | Password complexity and lifetime | 🟡 Partial | < 1 hour |
-| 6 | Database SRG | V-206559 | Authorised access to PKI private keys | 🟡 Partial | < 1 hour |
-
 **1. V-222432: Lock after 3 failed logons in 15 min** (🟡 Partial)  
 *Issue:* Lockout counter is an unguarded read-modify-write; parallel logins get more than 3 guesses and unhandled CouchDB 409 conflicts return 500s.  
 *Fix:* Count the attempt *before* verifying the password, retry saves on `ConflictError`, and hold a per-user lock (see F-01 in the full report). Confirm with ~10 parallel bad logins.
@@ -814,11 +805,8 @@ Of the applicable, non-accepted CAT I rules, **21 of 24 (ASD)**, **5 of 5 (Web S
 | Rule | ID | Requirement | Status | Evidence |
 |---|---|---|---|---|
 | V-206556 | SRG-APP-000171-DB-000074 | Store passwords as salted one-way hashes | ✅ Met | CouchDB forced to PBKDF2-SHA256 (couchdb_dockerfile:16-18); admin supplied pre-hashed |
-| V-206557 | SRG-APP-000172-DB-000075 | Transmit only encrypted passwords | 🟡 Partial | The app uses TLS on 6984, but the plaintext 5984 listener still accepts Basic auth; since 9 Dec only Flask (back-end network) can reach it |
 | V-206521 | SRG-APP-000033-DB-000084 | Enforce approved logical access | ✅ Met | App account is a member of `users` and `credentials` only (couch-setup.sh:61-68) |
 | V-206520 | SRG-APP-000023-DB-000001 | Integrate with organisation account management | 🔵 Accepted risk | Needs enterprise identity infrastructure |
-| V-206555 | SRG-APP-000164-DB-000401 | Password complexity and lifetime | 🟡 Partial | Updated 9 Dec: CouchDB admin password now has all four character classes (21 chars); the app account password still has no special character, and CouchDB enforces no complexity or lifetime |
-| V-206559 | SRG-APP-000176-DB-000068 | Authorised access to PKI private keys | 🟡 Partial | couchdb.key owned by uid 5984 but its mode is never set; CA key unencrypted on the host |
 | V-206562 | SRG-APP-000179-DB-000114 | FIPS-validated crypto modules | 🔵 Accepted risk | Erlang/OpenSSL not validated (accepted) |
 | V-206570 | SRG-APP-000231-DB-000154 | Protect data at rest | ✅ Met | Application-level AES-256-GCM |
 | V-206604 | SRG-APP-000428-DB-000386 | Crypto against modification at rest | ✅ Met | GCM authentication tag |
